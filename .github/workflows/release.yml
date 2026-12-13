@@ -50,16 +50,18 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           Write-Host "Release version: $v"
 
-      - name: Build (Release, single-file exe)
+      - name: Build (Release, single-file exe + self-tests)
         shell: pwsh
         run: |
-          dotnet build src/UI/DotNet.NemesIIS.Hot.Fix.UI.csproj -c Release -p:AppVersion=${{ steps.ver.outputs.version }} --nologo
+          # 构建整个 solution：UI 产出交付 exe，Tests 产出自测 exe。
+          # 之前只构建 UI 项目，导致下一步找不到 Tests.exe。
+          dotnet build DotNet.NemesIIS.Hot.Fix.sln -c Release -p:AppVersion=${{ steps.ver.outputs.version }} --nologo
           if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 
       - name: Run self-tests
         shell: pwsh
         run: |
-          & src/Tests/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.Tests.exe
+          & ./src/Tests/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.Tests.exe
           if ($LASTEXITCODE -ne 0) { throw "Self-tests failed" }
 
       - name: Stage artifacts
@@ -70,7 +72,6 @@ jobs:
           $stage = "release-staging"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item src/UI/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.exe "$stage/"
-          Copy-Item src/UI/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.exe.config "$stage/"
           Copy-Item README.md "$stage/README.md"
           Copy-Item README.zh-CN.md "$stage/README.zh-CN.md"
           Copy-Item LICENSE "$stage/LICENSE"
@@ -92,9 +93,8 @@ jobs:
 
             Portable (no-install) detector/fixer for **CVE-2026-142748 (NemesIIS)**.
 
-            - **DotNet.NemesIIS.Hot.Fix.exe** — single-file WinForms tool (zero third-party NuGet, .NET Framework 4.6.2). Double-click to run.
-            - `DotNet.NemesIIS.Hot.Fix.exe.config` — runtime config (optional, may be omitted).
-            - Bilingual README (EN default / 简体中文) and `LICENSE` (MIT).
+            - **DotNet.NemesIIS.Hot.Fix.exe** — single-file WinForms tool (zero third-party NuGet, .NET Framework 4.6.2). Double-click to run — no `.config` or companion files needed.
+            - Bilingual README (EN default / Chinese) and `LICENSE` (MIT).
 
             Changes in this release are auto-generated from commit history.
 

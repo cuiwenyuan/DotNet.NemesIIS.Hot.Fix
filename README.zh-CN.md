@@ -130,7 +130,7 @@ dotnet build DotNet.NemesIIS.Hot.Fix.sln -c Release
 ```
 
 预期：**0 Warning / 0 Error**。产物：
-- `src/UI/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.exe`（交付这一个文件即可，同目录的 `.config` 可一并带上）
+- `src/UI/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.exe`（交付这一个文件即可，无需 `.config` 或其它伴随文件）
 - `src/Tests/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.Tests.exe`（自测）
 
 ## 测试验证
@@ -167,7 +167,7 @@ src/
 
 - **版本号格式**：`主版本.次版本.年份.MMDD`（与 NewLife.Core / Wangcaisoft.DotNet.Util 同款日期式方案），例如 `1.0.2026.1213`。版本在构建时按 UTC 日期自动生成，写入 exe 的 `AssemblyVersion` / `FileVersion` / `InformationalVersion`；`InformationalVersion` 还会带上 git commit hash。
 - **程序图标**：WinForms 图标取自 [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) 的 NuGet 包图标（`logo.128.png`），已转换为多尺寸 `.ico`（16/32/48/64/128）并嵌入单个 exe——构建与运行时仍为**零第三方 NuGet 依赖**。
-- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + `.config` + 双语 README + `LICENSE` + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
+- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + 双语 README + `LICENSE` + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
 - 本地 `publish/` 目录不再入库，正式二进制只从 GitHub Releases 获取。
 
 ```bash
