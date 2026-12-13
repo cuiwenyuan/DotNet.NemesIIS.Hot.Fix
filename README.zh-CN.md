@@ -121,6 +121,42 @@
 6. **中英双语**：同一个 EXE 内置两套字符串表，界面右下角可随时切换；默认按系统 UI 区域自动选择。也可用命令行强制：`DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh`。切换语言不会丢失日志、扫描结果与当前步骤。
 7. **关于页**：第 6 个标签页介绍本程序、显示程序集版本，并提供本工具与 Wangcaisoft.DotNet.Util 的 GitHub 仓库、NuGet 包、微软 CVE/公告等可点击链接。窗口图标取自 Wangcaisoft.DotNet.Util 的 NuGet 图标，已嵌入单个 exe。
 
+## 界面截图
+
+界面中英双语，下面为中文截图（每张下方附英文版链接）。其中环境检测页为**真实 Windows Server 2025 服务器**的检测结果，其余页面为演示用示例数据；均非对你主机的检测结果。
+
+**步骤 1 — 说明页**
+
+![说明页（中文）](docs/screenshots/01-overview-zh.png)
+[English version](docs/screenshots/01-overview-en.png)
+
+**步骤 2 — 环境检测**
+
+![环境检测（中文）](docs/screenshots/02-scan-zh.png)
+[English version](docs/screenshots/02-scan-en.png)
+
+真实服务器（Windows Server 2025 24H2）的检测结果：.NET Framework 3.5 被判定为**受影响**（文件版本低于修复基线），4.8 为**安全**；色块区分风险，并列出 OS 画像、IIS/ASP.NET 状态及每项的判定依据。
+
+**步骤 3 — 修复方案（按 OS + .NET 版本匹配 KB）**
+
+![修复方案（中文）](docs/screenshots/03-fixplan-zh.png)
+[English version](docs/screenshots/03-fixplan-en.png)
+
+**步骤 4 — 执行修复（Windows Update 一键 / 在线 / 离线）**
+
+![执行修复（中文）](docs/screenshots/04-applyfix-zh.png)
+[English version](docs/screenshots/04-applyfix-en.png)
+
+**步骤 5 — 复验报告（重新检测并导出）**
+
+![复验报告（中文）](docs/screenshots/05-report-zh.png)
+[English version](docs/screenshots/05-report-en.png)
+
+**步骤 6 — 关于页（版本、许可、项目链接）**
+
+![关于页（中文）](docs/screenshots/06-about-zh.png)
+[English version](docs/screenshots/06-about-en.png)
+
 ## 构建
 
 环境：.NET SDK（本机 10.0.109 验证）+ Windows 上安装的 .NET Framework v4.6.2 引用程序集。

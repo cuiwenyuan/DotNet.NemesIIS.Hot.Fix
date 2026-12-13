@@ -172,6 +172,13 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         public bool RequiresRestart { get; set; }
         /// <summary>补充提示（如 26H2 特殊阈值、3.5 完整产品更新等）。</summary>
         public string Note { get; set; }
+
+        /// <summary>下拉框中显示的可读文本：分支 + KB + 修复基线。</summary>
+        public override string ToString()
+        {
+            string kb = string.IsNullOrEmpty(KbNumber) ? "-" : "KB" + KbNumber;
+            return DisplayName + "  (" + kb + "  →  " + RequiredVersion + ")";
+        }
     }
 
     /// <summary>补丁获取结果。</summary>

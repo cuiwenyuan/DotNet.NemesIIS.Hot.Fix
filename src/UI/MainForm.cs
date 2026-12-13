@@ -408,9 +408,10 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 Text = label, AutoSize = true, Font = new Font(L.FontName, 9f),
                 Location = new Point(0, 2), Width = 260
             };
+            // 部分官方 URL 很长（如微软 2026-12-08 release notes），8pt 才能在 900px 行宽内单行显示，避免换行压到下一行链接。
             var link = new LinkLabel
             {
-                Text = url, AutoSize = true, Font = new Font(L.FontName, 9f),
+                Text = url, AutoSize = true, Font = new Font(L.FontName, 8f),
                 LinkColor = Color.FromArgb(0, 102, 204), Location = new Point(266, 2)
             };
             link.Links.Add(0, link.Text.Length, url);

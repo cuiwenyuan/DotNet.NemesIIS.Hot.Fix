@@ -75,6 +75,9 @@ jobs:
           Copy-Item README.md "$stage/README.md"
           Copy-Item README.zh-CN.md "$stage/README.zh-CN.md"
           Copy-Item LICENSE "$stage/LICENSE"
+          # README 内嵌 docs/screenshots/*.png 相对路径，必须按同结构打进 zip，否则 Release 包里的图片链接全断。
+          New-Item -ItemType Directory -Force -Path "$stage/docs" | Out-Null
+          Copy-Item docs/screenshots "$stage/docs/screenshots" -Recurse
           $zip = "DotNet.NemesIIS.Hot.Fix-$v.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
@@ -94,7 +97,7 @@ jobs:
             Portable (no-install) detector/fixer for **CVE-2026-142748 (NemesIIS)**.
 
             - **DotNet.NemesIIS.Hot.Fix.exe** — single-file WinForms tool (zero third-party NuGet, .NET Framework 4.6.2). Double-click to run — no `.config` or companion files needed.
-            - Bilingual README (EN default / Chinese) and `LICENSE` (MIT).
+            - Bilingual README (EN default / Chinese) with embedded screenshots (`docs/screenshots/`), and `LICENSE` (MIT).
 
             Changes in this release are auto-generated from commit history.
 

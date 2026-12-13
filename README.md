@@ -121,6 +121,42 @@ One-click fix goes through Windows Update Agent (WUA) and depends on the machine
 6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh`. Switching languages does not lose logs, scan results, or the current step.
 7. **About tab**: a 6th tab describing the tool, showing the assembly version, and linking to the GitHub repos (this tool and Wangcaisoft.DotNet.Util), the NuGet packages, and the Microsoft CVE/advisory pages. The window icon is the Wangcaisoft.DotNet.Util NuGet icon, embedded into the single exe.
 
+## Screenshots
+
+The UI is fully bilingual (EN / Chinese). Below are the English screenshots; the Chinese versions of the same screens are linked under each image. The environment-detection shots are from a **real Windows Server 2025 host**; the remaining screens use illustrative sample data. Neither is a scan of your own host.
+
+**Step 1 — Overview / what the tool does**
+
+![Overview (EN)](docs/screenshots/01-overview-en.png)
+[Chinese version](docs/screenshots/01-overview-zh.png)
+
+**Step 2 — Environment detection**
+
+![Environment detection (EN)](docs/screenshots/02-scan-en.png)
+[Chinese version](docs/screenshots/02-scan-zh.png)
+
+A real scan on Windows Server 2025 (24H2): .NET Framework 3.5 is flagged as **Vulnerable** (file version below the fixed baseline) while 4.8 is **Safe** — color-coded rows, with the OS profile, IIS/ASP.NET status, and the reason for each verdict.
+
+**Step 3 — Fix plan (matched KB per OS + .NET version)**
+
+![Fix plan (EN)](docs/screenshots/03-fixplan-en.png)
+[Chinese version](docs/screenshots/03-fixplan-zh.png)
+
+**Step 4 — Apply fix (one-click Windows Update / online / offline)**
+
+![Apply fix (EN)](docs/screenshots/04-applyfix-en.png)
+[Chinese version](docs/screenshots/04-applyfix-zh.png)
+
+**Step 5 — Verification report (re-scan and export)**
+
+![Verification report (EN)](docs/screenshots/05-report-en.png)
+[Chinese version](docs/screenshots/05-report-zh.png)
+
+**Step 6 — About (version, license, project links)**
+
+![About (EN)](docs/screenshots/06-about-en.png)
+[Chinese version](docs/screenshots/06-about-zh.png)
+
 ## Build
 
 Environment: .NET SDK (verified on 10.0.109 locally) + .NET Framework v4.6.2 reference assemblies installed on Windows.
