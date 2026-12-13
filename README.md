@@ -1,6 +1,6 @@
 # DotNet.NemesIIS.Hot.Fix
 
-> 🌐 Language / 语言: **English** | [简体中文](README.zh-CN.md)
+> 🌐 Language: **English** | [Chinese (Simplified)](README.zh-CN.md)
 
 A no-install, portable detection and remediation tool for **CVE-2026-142748 (NemesIIS)** on Windows (works on both servers and clients).
 
@@ -171,7 +171,7 @@ src/
 - The local `publish/` directory is no longer committed — official binaries come only from GitHub Releases.
 
 ```bash
-# 手动强制指定版本构建（CI 用同样方式注入 tag 版本）
+# Force a specific version at build time (CI injects the tag version the same way)
 dotnet build src/UI/DotNet.NemesIIS.Hot.Fix.UI.csproj -c Release -p:AppVersion=1.0.2026.1213
 ```
 
