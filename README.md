@@ -167,13 +167,19 @@ src/
 
 - **Version format**: `MAJOR.MINOR.YEAR.MMDD` (same date-based scheme as NewLife.Core / Wangcaisoft.DotNet.Util), e.g. `1.0.2026.1213`. The version is generated at build time from the UTC date and written into the exe's `AssemblyVersion` / `FileVersion` / `InformationalVersion`; `InformationalVersion` also carries the git commit hash.
 - **App icon**: the WinForms icon is the [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) NuGet package icon (`logo.128.png`), converted to a multi-size `.ico` (16/32/48/64/128) and embedded into the single exe — still **zero third-party NuGet dependencies** at build and runtime.
-- **Automatic release**: pushing a `v*` tag (e.g. `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`) triggers `.github/workflows/release.yml`, which builds on a Windows runner, runs the self-tests, and publishes a zip (single exe + `.config` + both READMEs + SHA256) to **GitHub Releases**. The tag's version is injected into the exe so the Release name and the binary version always match.
+- **Automatic release**: pushing a `v*` tag (e.g. `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`) triggers `.github/workflows/release.yml`, which builds on a Windows runner, runs the self-tests, and publishes a zip (single exe + `.config` + both READMEs + `LICENSE` + SHA256) to **GitHub Releases**. The tag's version is injected into the exe so the Release name and the binary version always match.
 - The local `publish/` directory is no longer committed — official binaries come only from GitHub Releases.
 
 ```bash
 # 手动强制指定版本构建（CI 用同样方式注入 tag 版本）
 dotnet build src/UI/DotNet.NemesIIS.Hot.Fix.UI.csproj -c Release -p:AppVersion=1.0.2026.1213
 ```
+
+## License
+
+[MIT](LICENSE) — Copyright (c) 2026 cuiwenyuan.
+
+This project is fully open source. You are free to review the source code and build it yourself. If you have any doubt about the safety of a pre-built binary, inspect the code and compile from source instead of trusting a distributed package. The full license text is in [LICENSE](LICENSE); the same notice is shown on the tool's **About** tab and in the welcome text.
 
 ## Disclaimer
 

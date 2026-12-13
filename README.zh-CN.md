@@ -167,13 +167,19 @@ src/
 
 - **版本号格式**：`主版本.次版本.年份.MMDD`（与 NewLife.Core / Wangcaisoft.DotNet.Util 同款日期式方案），例如 `1.0.2026.1213`。版本在构建时按 UTC 日期自动生成，写入 exe 的 `AssemblyVersion` / `FileVersion` / `InformationalVersion`；`InformationalVersion` 还会带上 git commit hash。
 - **程序图标**：WinForms 图标取自 [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) 的 NuGet 包图标（`logo.128.png`），已转换为多尺寸 `.ico`（16/32/48/64/128）并嵌入单个 exe——构建与运行时仍为**零第三方 NuGet 依赖**。
-- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + `.config` + 双语 README + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
+- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + `.config` + 双语 README + `LICENSE` + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
 - 本地 `publish/` 目录不再入库，正式二进制只从 GitHub Releases 获取。
 
 ```bash
 # 手动强制指定版本构建（CI 用同样方式注入 tag 版本）
 dotnet build src/UI/DotNet.NemesIIS.Hot.Fix.UI.csproj -c Release -p:AppVersion=1.0.2026.1213
 ```
+
+## 开源许可
+
+本项目采用 [MIT 协议](LICENSE)，版权所有 (c) 2026 cuiwenyuan。
+
+本项目完全开源，你可以自由审阅源代码、自行编译。若对预编译二进制文件的安全性有疑问，请自行检查代码并从源码编译，无需信任分发包。完整协议文本见 [LICENSE](LICENSE)；同样的说明也显示在工具的「关于」页与欢迎页说明文字中。
 
 ## 免责声明
 

@@ -73,6 +73,7 @@ jobs:
           Copy-Item src/UI/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.exe.config "$stage/"
           Copy-Item README.md "$stage/README.md"
           Copy-Item README.zh-CN.md "$stage/README.zh-CN.md"
+          Copy-Item LICENSE "$stage/LICENSE"
           $zip = "DotNet.NemesIIS.Hot.Fix-$v.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
@@ -93,7 +94,7 @@ jobs:
 
             - **DotNet.NemesIIS.Hot.Fix.exe** — single-file WinForms tool (zero third-party NuGet, .NET Framework 4.6.2). Double-click to run.
             - `DotNet.NemesIIS.Hot.Fix.exe.config` — runtime config (optional, may be omitted).
-            - Bilingual README (EN default / 简体中文).
+            - Bilingual README (EN default / 简体中文) and `LICENSE` (MIT).
 
             Changes in this release are auto-generated from commit history.
 
