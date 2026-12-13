@@ -85,6 +85,29 @@
 - **ASP.NET Core / .NET 5+ 应用**：不受影响，无需处理。
 - **不是单机问题**：Exchange、SharePoint 等使用同一 ASP.NET 代码路径的产品同样受影响，需一并排查（本工具负责框架层判定，具体产品升级另行处理）。
 
+## 常见问题（FAQ）
+
+### Q1：检测报告提示 .NET Framework 3.5（2.0.50727）受影响，但我没跑任何老程序，需要打补丁吗？
+
+通常**不需要打补丁**——很多服务器上的 3.5 是系统默认勾选、或被某个安装程序顺带启用的，业务实际只跑 4.6 及以上。如果确认没有任何程序依赖 .NET 3.5，最干净的做法是**直接关闭/移除这个老组件**，而不是给它打补丁：
+
+- 图形界面：服务器管理器 → 添加角色和功能 → 「功能」页 → 取消勾选 **.NET Framework 3.5 功能** → 完成（客户端：控制面板 → 启用或关闭 Windows 功能）。
+- 命令行（管理员）：`dism /online /disable-feature /featurename:NetFx3`（可先用 `dism /online /get-features | findstr NetFx3` 确认准确的功能名）。
+- 之后用本工具重新检测，3.5 分支应不再出现；若仍显示，检查注册表 `HKLM\SOFTWARE\Microsoft\NET Framework Setup\NDP\v2.0.50727` 是否有残留。
+
+> ⚠️ 关闭前请确认：依赖 .NET 2.0/3.0/3.5 编写的程序、以及部分老版管理组件将无法启动。不确定时先在测试机验证，或者选择打补丁并保留启用状态。
+
+### Q2：点「一键修复」失败或搜不到更新，怎么办？
+
+一键修复走 Windows Update Agent（WUA），依赖本机的 Windows Update / WSUS 策略。在下列环境容易失败：服务器禁网/只能走代理、WSUS 未审批该 KB、Windows Update 组件异常。此时改用**手动下载安装**，工具已提供入口：
+
+1. 在「修复方案」页选中对应分支，点「打开官方下载页」（或用目录搜索链接）进入微软更新目录，找到该 KB 对应的包；
+2. 下载与本机系统/位数匹配的 `.msu`（或 .NET 组件安装程序）；
+3. 回到「执行修复」页，切到 **③ 离线导入本地补丁包** 并选中该文件——工具会校验微软签名后静默安装；若服务器能联网且有官方直链，也可改用 **② 在线下载**；
+4. 安装后重启，再点「重新检测」复验文件版本是否达到基线。
+
+> 手动下载的 `.msu` 同样带微软签名，工具的 Authenticode 校验会拒绝来源不可信的包。若环境强制走 WSUS，请让管理员先在 WSUS 中审批该 KB，再回到模式 ① 重试。
+
 ## 功能
 
 1. **环境检测**：OS 画像、已装 .NET 分支、IIS/ASP.NET 状态，严重度色块展示。
@@ -137,6 +160,18 @@ src/
   Core/    # 检测、版本比较、补丁矩阵、下载、签名、安装、报告、双语字符串表（纯逻辑）
   UI/      # WinForms，直接编译 Core 源码 → 单 exe
   Tests/   # 零依赖自测，直接编译 Core 源码 → 测的是同一份逻辑
+```
+
+## 版本与发布
+
+- **版本号格式**：`主版本.次版本.年份.MMDD`（与 NewLife.Core / Wangcaisoft.DotNet.Util 同款日期式方案），例如 `1.0.2026.1213`。版本在构建时按 UTC 日期自动生成，写入 exe 的 `AssemblyVersion` / `FileVersion` / `InformationalVersion`；`InformationalVersion` 还会带上 git commit hash。
+- **程序图标**：WinForms 图标取自 [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) 的 NuGet 包图标（`logo.128.png`），已转换为多尺寸 `.ico`（16/32/48/64/128）并嵌入单个 exe——构建与运行时仍为**零第三方 NuGet 依赖**。
+- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + `.config` + 双语 README + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
+- 本地 `publish/` 目录不再入库，正式二进制只从 GitHub Releases 获取。
+
+```bash
+# 手动强制指定版本构建（CI 用同样方式注入 tag 版本）
+dotnet build src/UI/DotNet.NemesIIS.Hot.Fix.UI.csproj -c Release -p:AppVersion=1.0.2026.1213
 ```
 
 ## 免责声明

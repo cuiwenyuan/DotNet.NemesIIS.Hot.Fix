@@ -85,6 +85,29 @@ These OSes are within the vulnerability's scope, but Microsoft's 2026-12-08 upda
 - **ASP.NET Core / .NET 5+ applications**: not affected, no action needed.
 - **Not a single-product issue**: Exchange, SharePoint and other products using the same ASP.NET code path are affected too and should be reviewed (this tool covers framework-level detection; product-specific upgrades are handled separately).
 
+## Frequently asked questions (FAQ)
+
+### Q1: The report says .NET Framework 3.5 (2.0.50727) is affected, but we don't run any legacy apps. Do we have to patch it?
+
+Usually **no patching is needed** — on many servers .NET 3.5 was enabled by default or turned on incidentally by some installer, while the business actually runs only 4.6 or later. If you confirm nothing depends on .NET 3.5, the cleanest fix is to **disable/remove the legacy component instead of patching it**:
+
+- GUI: Server Manager → Add roles and features → **Features** → uncheck **.NET Framework 3.5 Features** → Finish (on clients: Control Panel → "Turn Windows features on or off").
+- Command line (admin): `dism /online /disable-feature /featurename:NetFx3` (confirm the exact feature name first with `dism /online /get-features | findstr NetFx3`).
+- Re-run this tool afterwards; the 3.5 branch should no longer appear. If it still does, check for leftovers under `HKLM\SOFTWARE\Microsoft\NET Framework Setup\NDP\v2.0.50727`.
+
+> ⚠️ Before disabling: applications written for .NET 2.0/3.0/3.5 and some legacy management components will stop working. Verify on a test machine first if unsure — or patch it and leave it enabled.
+
+### Q2: "One-click fix" failed or found no update. What now?
+
+One-click fix goes through Windows Update Agent (WUA) and depends on the machine's Windows Update / WSUS policy. It commonly fails on network-isolated servers, when WSUS has not approved the KB, or when the Windows Update components are broken. Fall back to a **manual download and install** — the tool provides the entry points:
+
+1. On the **Fix plan** tab, select the branch and click **Open official page** (or use the catalog search link) to reach the Microsoft Update Catalog and locate that KB.
+2. Download the `.msu` (or .NET component installer) matching this machine's OS and architecture.
+3. Back on the **Fix** tab, switch to **③ Offline import of a local package**, pick that file — the tool verifies the Microsoft signature and installs it silently. If the server has internet and you have an official direct link, use **② Online download** instead.
+4. Reboot, then click **Rescan** to confirm the file version has reached the baseline.
+
+> A manually downloaded `.msu` also carries Microsoft's signature; the tool's Authenticode check will reject a package from an untrusted source. If WSUS is mandatory, ask the administrator to approve the KB there and then retry mode ①.
+
 ## Features
 
 1. **Environment detection**: OS profile, installed .NET branches, IIS/ASP.NET status, with severity color blocks.
@@ -137,6 +160,18 @@ src/
   Core/    # detection, version comparison, patch matrix, download, signature, install, report, bilingual string table (pure logic)
   UI/      # WinForms, compiles Core sources directly → single exe
   Tests/   # zero-dependency self-test, compiles Core sources directly → tests the same logic
+```
+
+## Versioning & releases
+
+- **Version format**: `MAJOR.MINOR.YEAR.MMDD` (same date-based scheme as NewLife.Core / Wangcaisoft.DotNet.Util), e.g. `1.0.2026.1213`. The version is generated at build time from the UTC date and written into the exe's `AssemblyVersion` / `FileVersion` / `InformationalVersion`; `InformationalVersion` also carries the git commit hash.
+- **App icon**: the WinForms icon is the [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) NuGet package icon (`logo.128.png`), converted to a multi-size `.ico` (16/32/48/64/128) and embedded into the single exe — still **zero third-party NuGet dependencies** at build and runtime.
+- **Automatic release**: pushing a `v*` tag (e.g. `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`) triggers `.github/workflows/release.yml`, which builds on a Windows runner, runs the self-tests, and publishes a zip (single exe + `.config` + both READMEs + SHA256) to **GitHub Releases**. The tag's version is injected into the exe so the Release name and the binary version always match.
+- The local `publish/` directory is no longer committed — official binaries come only from GitHub Releases.
+
+```bash
+# 手动强制指定版本构建（CI 用同样方式注入 tag 版本）
+dotnet build src/UI/DotNet.NemesIIS.Hot.Fix.UI.csproj -c Release -p:AppVersion=1.0.2026.1213
 ```
 
 ## Disclaimer

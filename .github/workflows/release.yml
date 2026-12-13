@@ -1,0 +1,105 @@
+name: Release
+
+# 发版：推送 v* 标签自动构建并发布到 GitHub Release
+# 例：git tag v1.0.2026.1213 && git push origin v1.0.2026.1213
+# tag 中的版本号会注入 exe（与 Release 名称一致），格式：主.次.年份.MMDD
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（如 1.0.2026.1213；留空则按当天日期）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $input = '${{ github.event.inputs.version }}'
+          if ($input) {
+            $v = $input
+          } elseif ('${{ github.ref_type }}' -eq 'tag') {
+            $v = '${{ github.ref_name }}' -replace '^v', ''
+          } else {
+            $v = "1.0.$((Get-Date).ToUniversalTime().ToString('yyyy')).$((Get-Date).ToUniversalTime().ToString('MMdd'))"
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+\.\d+$') {
+            throw "版本号格式非法（需 主.次.年份.MMDD）: $v"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Release version: $v"
+
+      - name: Build (Release, single-file exe)
+        shell: pwsh
+        run: |
+          dotnet build src/UI/DotNet.NemesIIS.Hot.Fix.UI.csproj -c Release -p:AppVersion=${{ steps.ver.outputs.version }} --nologo
+          if ($LASTEXITCODE -ne 0) { throw "Build failed" }
+
+      - name: Run self-tests
+        shell: pwsh
+        run: |
+          & src/Tests/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.Tests.exe
+          if ($LASTEXITCODE -ne 0) { throw "Self-tests failed" }
+
+      - name: Stage artifacts
+        id: stage
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          $stage = "release-staging"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item src/UI/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.exe "$stage/"
+          Copy-Item src/UI/bin/Release/net462/DotNet.NemesIIS.Hot.Fix.exe.config "$stage/"
+          Copy-Item README.md "$stage/README.md"
+          Copy-Item README.zh-CN.md "$stage/README.zh-CN.md"
+          $zip = "DotNet.NemesIIS.Hot.Fix-$v.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "hash=$hash" >> $env:GITHUB_OUTPUT
+          Get-Item $zip, "$stage/DotNet.NemesIIS.Hot.Fix.exe" | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', steps.ver.outputs.version) }}
+          name: v${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          body: |
+            ## DotNet.NemesIIS.Hot.Fix v${{ steps.ver.outputs.version }}
+
+            Portable (no-install) detector/fixer for **CVE-2026-142748 (NemesIIS)**.
+
+            - **DotNet.NemesIIS.Hot.Fix.exe** — single-file WinForms tool (zero third-party NuGet, .NET Framework 4.6.2). Double-click to run.
+            - `DotNet.NemesIIS.Hot.Fix.exe.config` — runtime config (optional, may be omitted).
+            - Bilingual README (EN default / 简体中文).
+
+            Changes in this release are auto-generated from commit history.
+
+            ### Verify
+            SHA256 (zip): `${{ steps.stage.outputs.hash }}`
+
+            > Note: Windows may flag an unsigned downloaded EXE. Verify the SHA256 above before running.
+          files: |
+            ${{ steps.stage.outputs.zip }}

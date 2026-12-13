@@ -1,0 +1,24 @@
+<Project>
+
+  <!--
+    版本号方案（参考 NewLife.Core / Wangcaisoft.DotNet.Util 的日期式版本）：
+      主版本.次版本.年份.MMDD    例如 1.0.2026.1213
+    - 本地构建：按构建当天日期自动生成（UTC 日期，避免时区歧义）。
+    - CI 发布：GitHub Actions 从 git tag 提取版本，用 -p:AppVersion=... 覆盖，
+      保证 Release 版本与 exe 内版本号完全一致。
+  -->
+  <PropertyGroup>
+    <AppVersion Condition="'$(AppVersion)' == ''">1.0.$([System.DateTime]::UtcNow.ToString('yyyy')).$([System.DateTime]::UtcNow.ToString('MMdd'))</AppVersion>
+    <Version>$(AppVersion)</Version>
+    <AssemblyVersion>$(AppVersion)</AssemblyVersion>
+    <FileVersion>$(AppVersion)</FileVersion>
+    <InformationalVersion>$(AppVersion)</InformationalVersion>
+
+    <Product>DotNet.NemesIIS.Hot.Fix</Product>
+    <Company>cuiwenyuan</Company>
+    <Authors>cuiwenyuan</Authors>
+    <Copyright>Copyright (c) 2026 cuiwenyuan</Copyright>
+    <Description>Portable detection and remediation tool for CVE-2026-142748 (NemesIIS).</Description>
+  </PropertyGroup>
+
+</Project>

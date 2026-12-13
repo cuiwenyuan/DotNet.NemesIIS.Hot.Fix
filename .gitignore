@@ -2,6 +2,11 @@
 **/bin/
 **/obj/
 
+# 本地交付目录（正式发布走 GitHub Actions → Release，不再入库）
+publish/
+release-staging/
+*.zip
+
 # Visual Studio / Rider 缓存
 .vs/
 .vscode/
