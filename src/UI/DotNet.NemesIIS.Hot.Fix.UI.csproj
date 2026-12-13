@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net462</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>DotNet.NemesIIS.Hot.Fix</AssemblyName>
+    <RootNamespace>DotNet.NemesIIS.Hot.Fix.UI</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <!-- UI 直接编译 Core 源码，产出单文件 exe，避免附带 Core.dll -->
+  <ItemGroup>
+    <Compile Include="..\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
+    <Reference Include="System.ServiceProcess" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,612 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using DotNet.NemesIIS.Hot.Fix.Core;
+using static DotNet.NemesIIS.Hot.Fix.Tests.TestRunner;
+
+namespace DotNet.NemesIIS.Hot.Fix.Tests
+{
+    internal static class Program
+    {
+        private const string Net4Full = @"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full";
+        private const string Net35 = @"SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5";
+        private static string _win; // 假 windows 根目录
+
+        private static void Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            if (args != null)
+            {
+                foreach (string arg in args)
+                {
+                    if (arg == "--lang=en") L.Language = AppLanguage.English;
+                    else if (arg == "--lang=zh") L.Language = AppLanguage.Chinese;
+                }
+            }
+            if (args != null && args.Length > 0 && args[0] == "--smoke")
+            {
+                RealMachineSmokeTest();
+                Environment.Exit(0);
+            }
+
+            Console.WriteLine("DotNet.NemesIIS.Hot.Fix 自测套件（零第三方依赖）");
+            Console.WriteLine();
+
+            VersionUtilTests();
+            PatchCatalogTests();
+            OsDetectorTests();
+            FrameworkDetectorTests();
+            IisDetectorTests();
+            InstallerTests();
+            ScanAndReportTests();
+            SignatureVerifierTests();
+            LocalizationTests();
+
+            int failures = Summary();
+            Environment.Exit(failures == 0 ? 0 : 1);
+        }
+
+        private static void VersionUtilTests()
+        {
+            Console.WriteLine("[版本比较]");
+            Run("解析四位版本", () => { var v = VersionUtil.Parse("4.8.4813.0"); NotNull(v); Equal(4, v[0]); Equal(4813, v[2]); });
+            Run("解析带前缀 v 与空白", () => { var v = VersionUtil.Parse(" v2.0.50727.9192 "); NotNull(v); Equal(9192, v[3]); });
+            Run("解析带 built by 后缀的真实FileVersion", () => { var v = VersionUtil.Parse("4.8.10011.0 built by: 2eb33cdcc000000"); NotNull(v); Equal(10011, v[2]); Equal(0, v[3]); });
+            Run("built by 后缀版本比较正确", () => True(VersionUtil.IsLowerThan("4.8.4161.0 built by: NET48REL1", "4.8.4813.0")));
+            Run("解析非法版本返回 null", () => IsNull(VersionUtil.Parse("4.8.x.1")));
+            Run("低于基线判定-受影响", () => True(VersionUtil.IsLowerThan("4.8.4812.0", "4.8.4813.0")));
+            Run("等于基线判定-安全", () => False(VersionUtil.IsLowerThan("4.8.4813.0", "4.8.4813.0")));
+            Run("高于基线判定-安全", () => False(VersionUtil.IsLowerThan("4.8.9366.0", "4.8.4813.0")));
+            Run("字典序陷阱-9366>4813 数值正确", () => True(VersionUtil.Compare("4.8.9366.0", "4.8.4813.0") > 0));
+            Run("3.5 阈值边界 9076<9077", () => True(VersionUtil.IsLowerThan("2.0.50727.9076", "2.0.50727.9077")));
+            Run("3.5 阈值边界 9192=9192", () => False(VersionUtil.IsLowerThan("2.0.50727.9192", "2.0.50727.9192")));
+            Run("26H2 阈值 10011>9366", () => True(VersionUtil.Compare("4.8.10011.0", "4.8.9366.0") > 0));
+            Run("Release→4.8.1", () => Equal(FrameworkBranch.Net481, VersionUtil.ResolveBranchFromRelease(533320).Value));
+            Run("Release→4.8", () => Equal(FrameworkBranch.Net48, VersionUtil.ResolveBranchFromRelease(528040).Value));
+            Run("Release→4.7.2", () => Equal(FrameworkBranch.Net472, VersionUtil.ResolveBranchFromRelease(461808).Value));
+            Run("Release→4.6.2", () => Equal(FrameworkBranch.Net462, VersionUtil.ResolveBranchFromRelease(394802).Value));
+            Run("Release 低于4.6.2返回null", () => IsNull(VersionUtil.ResolveBranchFromRelease(394254)));
+            Run("Release 4.8.1 2025Update(533509)", () => Equal(FrameworkBranch.Net481, VersionUtil.ResolveBranchFromRelease(533509).Value));
+            Run("非法版本比较抛异常", () => Throws<ArgumentException>(() => VersionUtil.IsLowerThan("bad", "4.8.0.0")));
+        }
+
+        private static void PatchCatalogTests()
+        {
+            Console.WriteLine("[补丁矩阵]");
+            Run("全矩阵完整性校验无错误", () =>
+            {
+                var errors = PatchCatalog.ValidateAll();
+                if (errors.Count > 0) throw new Exception(string.Join("; ", errors));
+            });
+            Run("26H2 的 4.8.1 阈值=10011", () => Equal(PatchCatalog.Threshold481_26H2, PatchCatalog.GetRequiredVersion(OsProfile.Win11_26H2, FrameworkBranch.Net481)));
+            Run("24H2 的 4.8.1 阈值=9366", () => Equal(PatchCatalog.Threshold481, PatchCatalog.GetRequiredVersion(OsProfile.Win11_24H2_25H2_Server2025, FrameworkBranch.Net481)));
+            Run("1607 的 3.5 阈值=8990", () => Equal("2.0.50727.8990", PatchCatalog.Threshold35(OsProfile.Win10_1607_Server2016)));
+            Run("1809 的 3.5 阈值=9077", () => Equal("2.0.50727.9077", PatchCatalog.Threshold35(OsProfile.Win10_1809_Server2019)));
+            Run("Server2025 的 3.5 阈值=9192", () => Equal("2.0.50727.9192", PatchCatalog.Threshold35(OsProfile.Win11_24H2_25H2_Server2025)));
+            Run("4.7 各分支共用阈值", () =>
+            {
+                Equal(PatchCatalog.Threshold47, PatchCatalog.GetRequiredVersion(OsProfile.Win10_1809_Server2019, FrameworkBranch.Net472));
+                Equal(PatchCatalog.Threshold47, PatchCatalog.GetRequiredVersion(OsProfile.Win10_1607_Server2016, FrameworkBranch.Net462));
+            });
+            Run("Server2022 4.8→KB5137287", () => Equal("5137287", PatchCatalog.BuildPlan(OsProfile.Server2022, FrameworkBranch.Net48, "4.8.4000.0").KbNumber));
+            Run("Server2022 4.8.1→KB5137284", () => Equal("5137284", PatchCatalog.BuildPlan(OsProfile.Server2022, FrameworkBranch.Net481, "4.8.9000.0").KbNumber));
+            Run("26H1 3.5→KB5138063 且有备注", () =>
+            {
+                var p = PatchCatalog.BuildPlan(OsProfile.Win11_26H1, FrameworkBranch.Net35, "2.0.50727.1");
+                Equal("5138063", p.KbNumber);
+                Equal(L.Get("patch.note.26h1"), p.Note);
+            });
+            Run("Win10 22H2 4.8.1→KB5137285", () => Equal("5137285", PatchCatalog.BuildPlan(OsProfile.Win10_22H2, FrameworkBranch.Net481, "4.8.9000.0").KbNumber));
+            Run("官方页与目录搜索链接非空", () =>
+            {
+                var p = PatchCatalog.BuildPlan(OsProfile.Win11_24H2_25H2_Server2025, FrameworkBranch.Net481, "4.8.1.0");
+                True(p.OfficialPageUrl.StartsWith("http"));
+                True(p.CatalogSearchUrl.Contains("KB5137282"));
+            });
+            Run("【回归】Win11 22H2 已停服：无KB且有升级提示", () =>
+            {
+                True(PatchCatalog.IsOutOfSupport(OsProfile.Win11_22H2));
+                var p = PatchCatalog.BuildPlan(OsProfile.Win11_22H2, FrameworkBranch.Net481, "4.8.9000.0");
+                IsNull(p.KbNumber);
+                IsNull(p.CatalogSearchUrl);
+                Equal(L.Get("patch.note.unsupported"), p.Note);
+            });
+            Run("【回归】Win11 21H2/23H2 均为已停服", () =>
+            {
+                True(PatchCatalog.IsOutOfSupport(OsProfile.Win11_21H2));
+                True(PatchCatalog.IsOutOfSupport(OsProfile.Win11_23H2));
+                IsNull(PatchCatalog.BuildPlan(OsProfile.Win11_23H2, FrameworkBranch.Net48, "4.8.1.0").KbNumber);
+            });
+            Run("【回归】LegacyUnsupported 已停服且无KB", () =>
+            {
+                True(PatchCatalog.IsOutOfSupport(OsProfile.LegacyUnsupported));
+                IsNull(PatchCatalog.BuildPlan(OsProfile.LegacyUnsupported, FrameworkBranch.Net35, "2.0.50727.1").KbNumber);
+            });
+            Run("【回归】受支持画像均非已停服", () =>
+            {
+                False(PatchCatalog.IsOutOfSupport(OsProfile.Win11_26H2));
+                False(PatchCatalog.IsOutOfSupport(OsProfile.Server2022));
+                False(PatchCatalog.IsOutOfSupport(OsProfile.Win10_22H2));
+            });
+            Run("【回归】保守基线4.8.1=10011且为最严格", () =>
+            {
+                Equal("4.8.10011.0", PatchCatalog.GetConservativeRequiredVersion(FrameworkBranch.Net481));
+                True(VersionUtil.Compare(
+                    PatchCatalog.GetConservativeRequiredVersion(FrameworkBranch.Net481),
+                    PatchCatalog.Threshold481) > 0);
+            });
+        }
+
+        private static void OsDetectorTests()
+        {
+            Console.WriteLine("[操作系统识别]");
+            Run("14393→2016", () => { string r; Equal(OsProfile.Win10_1607_Server2016, OsDetector.MapProfile(14393, "Microsoft Windows Server 2016 Standard", out r)); });
+            Run("17763 Server→2019", () => { string r; Equal(OsProfile.Win10_1809_Server2019, OsDetector.MapProfile(17763, "Microsoft Windows Server 2019 Standard", out r)); });
+            Run("19044→21H2", () => { string r; Equal(OsProfile.Win10_21H2, OsDetector.MapProfile(19044, "Windows 10 Pro", out r)); });
+            Run("19045→22H2", () => { string r; Equal(OsProfile.Win10_22H2, OsDetector.MapProfile(19045, "Windows 10 Pro", out r)); });
+            Run("20348 Server→Server2022", () => { string r; Equal(OsProfile.Server2022, OsDetector.MapProfile(20348, "Microsoft Windows Server 2022 Standard", out r)); });
+            Run("22631→23H2", () => { string r; Equal(OsProfile.Win11_23H2, OsDetector.MapProfile(22631, "Windows 11 Pro", out r)); });
+            Run("26100→24H2/2025", () => { string r; Equal(OsProfile.Win11_24H2_25H2_Server2025, OsDetector.MapProfile(26100, "Windows 11 Pro", out r)); });
+            Run("未知构建号→Unknown", () => { string r; Equal(OsProfile.Unknown, OsDetector.MapProfile(1234, "Windows X", out r)); });
+            Run("DisplayVersion 26H2 覆盖构建号", () =>
+            {
+                var reg = new FakeOsRegistry();
+                reg.Values["ProductName"] = "Windows 11 Pro";
+                reg.Values["DisplayVersion"] = "26H2";
+                reg.Values["CurrentBuild"] = 28000;
+                reg.Values["UBR"] = 1000;
+                var info = new OsDetector(reg).Detect();
+                Equal(OsProfile.Win11_26H2, info.Profile);
+                False(info.IsProfileUncertain);
+            });
+            Run("【回归】26300 无版本标签按26H2保守判定且标记不确定", () =>
+            {
+                var a = OsDetector.Analyze(26300, "Windows 10 Home China", "");
+                Equal(OsProfile.Win11_26H2, a.Profile);
+                True(a.Uncertain); // 关键：必须标记不确定，触发保守阈值
+            });
+            Run("【回归】28000 无版本标签也按26H2保守判定", () =>
+            {
+                var a = OsDetector.Analyze(28000, "Windows 11 Pro", null);
+                Equal(OsProfile.Win11_26H2, a.Profile);
+                True(a.Uncertain);
+            });
+            Run("【回归】26300 有26H2标签则精确判定且不标记不确定", () =>
+            {
+                var a = OsDetector.Analyze(26300, "Windows 10 Home China", "26H2");
+                Equal(OsProfile.Win11_26H2, a.Profile);
+                False(a.Uncertain);
+            });
+            Run("【回归】26100 无标签判24H2/25H2（阈值9366，非保守）", () =>
+            {
+                var a = OsDetector.Analyze(26100, "Windows 11 Pro", "");
+                Equal(OsProfile.Win11_24H2_25H2_Server2025, a.Profile);
+                False(a.Uncertain);
+            });
+            Run("【回归】26H1 标签精确判定为26H1", () =>
+            {
+                var a = OsDetector.Analyze(28000, "Windows 11 Pro", "26H1");
+                Equal(OsProfile.Win11_26H1, a.Profile);
+                False(a.Uncertain);
+            });
+            Run("【回归】Server 2025 不被24H2标签覆盖", () =>
+            {
+                var reg = new FakeOsRegistry();
+                reg.Values["ProductName"] = "Microsoft Windows Server 2025 Standard";
+                reg.Values["DisplayVersion"] = "24H2";
+                reg.Values["CurrentBuild"] = 26100;
+                var info = new OsDetector(reg).Detect();
+                Equal(OsProfile.Win11_24H2_25H2_Server2025, info.Profile);
+                False(info.IsProfileUncertain);
+            });
+            Run("【回归】Win7 构建号7601→已停服", () =>
+            {
+                var a = OsDetector.Analyze(7601, "Windows 7 Professional", "");
+                Equal(OsProfile.LegacyUnsupported, a.Profile);
+            });
+            Run("【回归】22H2 标签用构建号消歧 Win10/Win11", () =>
+            {
+                Equal(OsProfile.Win10_22H2, OsDetector.Analyze(19045, "Windows 10 Pro", "22H2").Profile);
+                Equal(OsProfile.Win11_22H2, OsDetector.Analyze(22621, "Windows 11 Pro", "22H2").Profile);
+            });
+        }
+
+        private static void FrameworkDetectorTests()
+        {
+            Console.WriteLine("[Framework 检测]");
+            _win = Path.Combine(Path.GetTempPath(), "nemesfstub");
+            string fv40 = Path.Combine(_win, "Microsoft.NET", "Framework64", "v4.0.30319", "System.Web.dll");
+            string fv20 = Path.Combine(_win, "Microsoft.NET", "Framework64", "v2.0.50727", "mscorwks.dll");
+
+            Run("4.8 文件版本低于基线→Vulnerable", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Version", "4.8.04161");
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4161.0");
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(1, list.Count);
+                Equal(FrameworkBranch.Net48, list[0].Branch);
+                Equal(RiskLevel.Vulnerable, list[0].Risk);
+                Equal("4.8.4161.0", list[0].FileVersion);
+                Equal("4.8.4813.0", list[0].RequiredVersion);
+            });
+            Run("4.8 文件版本达基线→Safe", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(RiskLevel.Safe, list[0].Risk);
+            });
+            Run("注册表Version骗人时以文件版本为准", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 533320);
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Version", "4.8.10008"); // 误导值
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.10011.0"); // 实际已修复
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win11_26H2);
+                Equal(FrameworkBranch.Net481, list[0].Branch);
+                Equal(RiskLevel.Safe, list[0].Risk); // 正确识别为已修复
+            });
+            Run("Release停留旧值但文件已升级→以文件版本纠正分支", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 394802); // 4.6.2
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0"); // 实际已就地升级到 4.8
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(FrameworkBranch.Net48, list[0].Branch);
+                Equal(RiskLevel.Safe, list[0].Risk);
+            });
+            Run("32位视图注册表也能识别", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry32, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(1, list.Count);
+            });
+            Run("文件版本读取失败→Unknown 不误判为安全", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector(); // 无文件
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(RiskLevel.Unknown, list[0].Risk);
+            });
+            Run("3.5 与 4.8 共存各出一结果", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net35, RegistryViewLite.Registry64, "Install", 1);
+                reg.Set(Net35, RegistryViewLite.Registry64, "Version", "3.5.30729.9192");
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv20, "2.0.50727.9192");
+                files.AddFile(fv40, "4.8.4813.0");
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(2, list.Count);
+                Equal(FrameworkBranch.Net35, list[0].Branch);
+                Equal(RiskLevel.Safe, list[0].Risk);
+                Equal(RiskLevel.Safe, list[1].Risk);
+            });
+            Run("3.5 在1809用9077基线判脆弱", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net35, RegistryViewLite.Registry64, "Install", 1);
+                var files = new FakeFileInspector();
+                files.AddFile(fv20, "2.0.50727.8990");
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_1809_Server2019);
+                Equal("2.0.50727.9077", list[0].RequiredVersion);
+                Equal(RiskLevel.Vulnerable, list[0].Risk);
+            });
+            Run("无 .NET 返回空列表", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                var files = new FakeFileInspector();
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(0, list.Count);
+            });
+            Run("4.6.1 及以下不在影响范围", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 394254); // 4.6.1
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.6.1.0");
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win10_22H2);
+                Equal(0, list.Count);
+            });
+            Run("【回归】画像不确定时4.8.1用保守基线9366→10011", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 533320); // 4.8.1
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.9366.0"); // 24H2 已修复版本
+                // 画像不确定时按 26H2 基线 4.8.10011.0：9366 < 10011 → 判受影响（保守，不漏报）
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win11_24H2_25H2_Server2025, true);
+                Equal("4.8.10011.0", list[0].RequiredVersion);
+                Equal(RiskLevel.Vulnerable, list[0].Risk);
+            });
+            Run("【回归】画像确定时4.8.1仍用9366不误报", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 533320);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.9366.0");
+                var list = new FrameworkDetector(reg, files, _win).Detect(OsProfile.Win11_24H2_25H2_Server2025, false);
+                Equal("4.8.9366.0", list[0].RequiredVersion);
+                Equal(RiskLevel.Safe, list[0].Risk);
+            });
+        }
+
+        private static void IisDetectorTests()
+        {
+            Console.WriteLine("[IIS 检测]");
+            Run("IIS+ASP.NET 已注册→有暴露面提示", () =>
+            {
+                var iis = new FakeIisInspector { Installed = true, AspNetRegistered = true };
+                var info = new IisDetector(iis).Detect();
+                True(info.IisInstalled); True(info.AspNetRegistered);
+                Equal(L.Get("iis.detail.exposed"), info.Detail);
+            });
+            Run("IIS 未安装→无暴露面", () =>
+            {
+                var iis = new FakeIisInspector { Installed = false, AspNetRegistered = false };
+                var info = new IisDetector(iis).Detect();
+                Equal(L.Get("iis.detail.none"), info.Detail);
+            });
+        }
+
+        private static void InstallerTests()
+        {
+            Console.WriteLine("[安装器]");
+            Run("msu 使用 wusa.exe /quiet /norestart", () =>
+            {
+                var runner = new FakeProcessRunner { ExitCodeToReturn = 0 };
+                string msu = Path.Combine(Path.GetTempPath(), "test_kb.msu");
+                File.WriteAllText(msu, "x");
+                var r = new Installer(runner).Install(msu, PackageKind.Ms, true);
+                True(r.Success);
+                True(runner.LastFileName.EndsWith("wusa.exe"));
+                True(runner.LastArguments.Contains("/quiet /norestart"));
+                True(runner.LastVerbRunAs);
+                File.Delete(msu);
+            });
+            Run("exe 运行时用 /q /norestart", () =>
+            {
+                var runner = new FakeProcessRunner { ExitCodeToReturn = 0 };
+                string exe = Path.Combine(Path.GetTempPath(), "test_ndp.exe");
+                File.WriteAllText(exe, "x");
+                var r = new Installer(runner).Install(exe, PackageKind.Runtime, false);
+                True(r.Success);
+                Equal("/q /norestart", runner.LastArguments);
+                False(runner.LastVerbRunAs);
+                File.Delete(exe);
+            });
+            Run("退出码3010→成功需重启", () =>
+            {
+                var runner = new FakeProcessRunner { ExitCodeToReturn = 3010 };
+                string exe = Path.Combine(Path.GetTempPath(), "t.exe"); File.WriteAllText(exe, "x");
+                var r = new Installer(runner).Install(exe, PackageKind.Runtime, false);
+                True(r.Success); True(r.RestartRequired);
+                File.Delete(exe);
+            });
+            Run("退出码1641→成功需重启", () =>
+            {
+                var runner = new FakeProcessRunner { ExitCodeToReturn = 1641 };
+                string exe = Path.Combine(Path.GetTempPath(), "t.exe"); File.WriteAllText(exe, "x");
+                var r = new Installer(runner).Install(exe, PackageKind.Runtime, false);
+                True(r.Success); True(r.RestartRequired);
+                File.Delete(exe);
+            });
+            Run("退出码1223→用户取消UAC", () =>
+            {
+                var runner = new FakeProcessRunner { ExitCodeToReturn = 1223, StartedToReturn = true };
+                string exe = Path.Combine(Path.GetTempPath(), "t.exe"); File.WriteAllText(exe, "x");
+                var r = new Installer(runner).Install(exe, PackageKind.Runtime, true);
+                False(r.Success); Equal(L.Get("install.uacCancel"), r.Message);
+                File.Delete(exe);
+            });
+            Run("退出码5→失败", () =>
+            {
+                var runner = new FakeProcessRunner { ExitCodeToReturn = 5 };
+                string exe = Path.Combine(Path.GetTempPath(), "t.exe"); File.WriteAllText(exe, "x");
+                var r = new Installer(runner).Install(exe, PackageKind.Runtime, false);
+                False(r.Success);
+                File.Delete(exe);
+            });
+            Run("文件不存在→失败", () =>
+            {
+                var runner = new FakeProcessRunner();
+                var r = new Installer(runner).Install(Path.Combine(Path.GetTempPath(), "nonexistent.msu"), PackageKind.Ms, true);
+                False(r.Success);
+            });
+            Run("FixService 本地文件识别", () =>
+            {
+                string f = Path.Combine(Path.GetTempPath(), "recognize_test.msu");
+                File.WriteAllText(f, "x");
+                True(FixService.IsLocalFile(f));
+                File.Delete(f);
+            });
+            Run("FixService URL 识别为远程", () => False(FixService.IsLocalFile("https://example.com/a.msu")));
+        }
+
+        private static void ScanAndReportTests()
+        {
+            Console.WriteLine("[扫描与报告 + 方案生成]");
+            var reg = new FakeOsRegistry();
+            reg.Values["ProductName"] = "Windows 10 Pro";
+            reg.Values["DisplayVersion"] = "22H2";
+            reg.Values["CurrentBuild"] = 19045;
+            reg.Values["UBR"] = 4000;
+
+            var netfx = new FakeNetFxRegistry();
+            netfx.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+            string fv40 = Path.Combine(_win, "Microsoft.NET", "Framework64", "v4.0.30319", "System.Web.dll");
+            var files = new FakeFileInspector();
+            files.AddFile(fv40, "4.8.4161.0"); // 脆弱
+
+            var service = new ScanService(reg, netfx, files, new FakeIisInspector(), _win);
+            ScanSnapshot snap = null;
+            Run("端到端扫描成功", () => { snap = service.Scan(); NotNull(snap); });
+            Run("扫描识别出漏洞", () => True(snap.HasVulnerability));
+            Run("方案生成含正确KB", () =>
+            {
+                var plans = FixPlanBuilder.Build(snap);
+                Equal(1, plans.Count);
+                Equal("5137288", plans[0].KbNumber); // Win10 22H2 4.8
+                Equal("4.8.4813.0", plans[0].RequiredVersion);
+            });
+            Run("报告包含关键结论", () =>
+            {
+                string report = ReportGenerator.Generate(snap);
+                True(report.Contains("CVE-2026-142748"));
+                True(report.Contains(L.Get("risk.vulnerable")));
+                True(report.Contains("System.Web.dll"));
+            });
+            Run("安全快照不生成方案", () =>
+            {
+                var files2 = new FakeFileInspector();
+                files2.AddFile(fv40, "4.8.4813.0");
+                var snap2 = new ScanService(reg, netfx, files2, new FakeIisInspector(), _win).Scan();
+                Equal(0, FixPlanBuilder.Build(snap2).Count);
+            });
+        }
+
+        private static bool HasHan(string text)
+        {
+            if (text == null) return false;
+            foreach (char c in text)
+            {
+                if (c >= '\u4e00' && c <= '\u9fff') return true;
+            }
+            return false;
+        }
+
+        private static void LocalizationTests()
+        {
+            Console.WriteLine("[本地化]");
+            Run("中英键集合完全一致", () =>
+            {
+                int count = 0;
+                foreach (string key in L.AllKeys)
+                {
+                    count++;
+                    NotNull(L.Peek(key, AppLanguage.Chinese));
+                    NotNull(L.Peek(key, AppLanguage.English));
+                }
+                True(count > 150);
+            });
+            Run("两种语言均无漏译占位符", () =>
+            {
+                AppLanguage old = L.Language;
+                foreach (string key in L.AllKeys)
+                {
+                    L.Language = AppLanguage.Chinese;
+                    False(L.Get(key).StartsWith("!!", StringComparison.Ordinal));
+                    L.Language = AppLanguage.English;
+                    False(L.Get(key).StartsWith("!!", StringComparison.Ordinal));
+                }
+                L.Language = old;
+            });
+            Run("英文词条不含中文字符", () =>
+            {
+                foreach (string key in L.AllKeys)
+                    False(HasHan(L.Peek(key, AppLanguage.English)));
+            });
+            Run("英文模式下核心判定输出不含中文", () =>
+            {
+                AppLanguage old = L.Language;
+                L.Language = AppLanguage.English;
+                try
+                {
+                    False(HasHan(ReportGenerator.RiskText(RiskLevel.Vulnerable)));
+                    False(HasHan(ReportGenerator.RiskText(RiskLevel.Safe)));
+                    False(HasHan(ReportGenerator.RiskText(RiskLevel.Unknown)));
+                    False(HasHan(new IisDetector(new FakeIisInspector { Installed = true, AspNetRegistered = true }).Detect().Detail));
+                    False(HasHan(new IisDetector(new FakeIisInspector { Installed = false }).Detect().Detail));
+                    False(HasHan(new SignatureVerifier().Verify(Path.Combine(Path.GetTempPath(), "no_such_nemes.msu")).Message));
+                    False(HasHan(new FixService(new FakeDownloader(), new FakeProcessRunner())
+                        .Acquire("not-a-source", Path.Combine(Path.GetTempPath(), "nemes_x.msu"), null).Message));
+                    string msg = null;
+                    try { VersionUtil.IsLowerThan("bad", "4.8.0.0"); }
+                    catch (ArgumentException ex) { msg = ex.Message; }
+                    NotNull(msg); False(HasHan(msg));
+                    var reg = new FakeNetFxRegistry();
+                    reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                    var fw = new FrameworkDetector(reg, new FakeFileInspector(), _win).Detect(OsProfile.Win10_22H2);
+                    Equal(1, fw.Count); False(HasHan(fw[0].RiskReason));
+                }
+                finally { L.Language = old; }
+            });
+            Run("中英切换影响风险文本", () =>
+            {
+                L.Language = AppLanguage.Chinese;
+                Equal("受影响", ReportGenerator.RiskText(RiskLevel.Vulnerable));
+                L.Language = AppLanguage.English;
+                Equal("Vulnerable", ReportGenerator.RiskText(RiskLevel.Vulnerable));
+                L.Language = AppLanguage.Chinese;
+            });
+            Run("按系统区域选择默认语言", () =>
+            {
+                string name = System.Globalization.CultureInfo.CurrentUICulture.Name ?? string.Empty;
+                AppLanguage expected = name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+                    ? AppLanguage.Chinese : AppLanguage.English;
+                L.InitializeFromSystem();
+                Equal(expected, L.Language);
+                L.Language = AppLanguage.Chinese;
+            });
+        }
+
+        /// <summary>
+        /// 真机冒烟测试：用真实注册表/文件读取器扫描本机，验证适配器在生产环境可用。
+        /// 只读不改，不做任何修复动作。
+        /// </summary>
+        private static void RealMachineSmokeTest()
+        {
+            Console.WriteLine("=== 真机只读冒烟测试（真实适配器）===");
+            try
+            {
+                var service = new ScanService(
+                    new WindowsOsRegistryReader(),
+                    new WindowsNetFxRegistryReader(),
+                    new WindowsFileInspector(),
+                    new WindowsIisInspector());
+                var snap = service.Scan();
+                Console.WriteLine("本机检测成功:");
+                Console.WriteLine(ReportGenerator.Generate(snap));
+                Console.WriteLine("扫描快照完整性: OS=" + (snap.Os != null) +
+                    " IIS=" + (snap.Iis != null) +
+                    " FrameworkCount=" + (snap.Frameworks != null ? snap.Frameworks.Count : -1));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("真机冒烟测试失败: " + ex);
+                Environment.Exit(1);
+            }
+        }
+
+        private static void SignatureVerifierTests()
+        {
+            Console.WriteLine("[数字签名]");
+            Run("未签名文件签名校验失败且拒绝", () =>
+            {
+                string txt = Path.Combine(Path.GetTempPath(), "nosig_nemes.txt");
+                File.WriteAllText(txt, "not signed");
+                var result = new SignatureVerifier().Verify(txt);
+                False(result.Valid);
+                File.Delete(txt);
+            });
+            Run("不存在文件签名校验失败", () =>
+            {
+                var result = new SignatureVerifier().Verify(Path.Combine(Path.GetTempPath(), "does_not_exist_xyz.msu"));
+                False(result.Valid);
+            });
+            // 注：对真实微软签名包的校验需要真机下载 .msu 后验证，见 README 真机验证清单。
+        }
+    }
+}

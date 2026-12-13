@@ -1,0 +1,20 @@
+# 编译产物
+**/bin/
+**/obj/
+
+# Visual Studio / Rider 缓存
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# WorkBuddy 内部数据（工作记忆等，非项目交付物）
+.workbuddy/
+
+# 操作系统文件
+Thumbs.db
+Desktop.ini
+.DS_Store

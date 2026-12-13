@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using DotNet.NemesIIS.Hot.Fix.Core;
+
+namespace DotNet.NemesIIS.Hot.Fix.Tests
+{
+    // ---- 假注册表（OS） ----
+    public sealed class FakeOsRegistry : IOsRegistryReader
+    {
+        public Dictionary<string, object> Values = new Dictionary<string, object>();
+        public string GetString(string key, string name)
+        {
+            object v;
+            return Values.TryGetValue(name, out v) ? Convert.ToString(v) : null;
+        }
+        public int GetInt(string key, string name)
+        {
+            object v;
+            return Values.TryGetValue(name, out v) ? Convert.ToInt32(v) : 0;
+        }
+    }
+
+    // ---- 假注册表（.NET Framework，区分视图） ----
+    public sealed class FakeNetFxRegistry : INetFxRegistryReader
+    {
+        // key -> (view -> (name -> value))
+        public Dictionary<string, Dictionary<RegistryViewLite, Dictionary<string, object>>> Data =
+            new Dictionary<string, Dictionary<RegistryViewLite, Dictionary<string, object>>>();
+
+        public void Set(string key, RegistryViewLite view, string name, object value)
+        {
+            if (!Data.ContainsKey(key)) Data[key] = new Dictionary<RegistryViewLite, Dictionary<string, object>>();
+            if (!Data[key].ContainsKey(view)) Data[key][view] = new Dictionary<string, object>();
+            Data[key][view][name] = value;
+        }
+
+        public int? GetDword(string key, string name, RegistryViewLite view)
+        {
+            Dictionary<RegistryViewLite, Dictionary<string, object>> views;
+            if (!Data.TryGetValue(key, out views)) return null;
+            Dictionary<string, object> vals;
+            if (!views.TryGetValue(view, out vals)) return null;
+            object v;
+            if (!vals.TryGetValue(name, out v)) return null;
+            return Convert.ToInt32(v);
+        }
+
+        public string GetString(string key, string name, RegistryViewLite view)
+        {
+            Dictionary<RegistryViewLite, Dictionary<string, object>> views;
+            if (!Data.TryGetValue(key, out views)) return null;
+            Dictionary<string, object> vals;
+            if (!views.TryGetValue(view, out vals)) return null;
+            object v;
+            if (!vals.TryGetValue(name, out v)) return null;
+            return Convert.ToString(v);
+        }
+
+        public bool KeyExists(string key, RegistryViewLite view)
+        {
+            Dictionary<RegistryViewLite, Dictionary<string, object>> views;
+            return Data.TryGetValue(key, out views) && views.ContainsKey(view);
+        }
+    }
+
+    // ---- 假文件检查器 ----
+    public sealed class FakeFileInspector : IFileInspector
+    {
+        public Dictionary<string, string> Versions = new Dictionary<string, string>();
+        public Dictionary<string, DateTime> LastWrites = new Dictionary<string, DateTime>();
+        public HashSet<string> Existing = new HashSet<string>();
+
+        public void AddFile(string path, string version)
+        {
+            Existing.Add(path);
+            Versions[path] = version;
+        }
+        public bool FileExists(string path) { return Existing.Contains(path); }
+        public string GetFileVersion(string path)
+        {
+            string v;
+            return Versions.TryGetValue(path, out v) ? v : null;
+        }
+        public DateTime? GetLastWriteTimeUtc(string path)
+        {
+            DateTime d;
+            return LastWrites.TryGetValue(path, out d) ? (DateTime?)d : null;
+        }
+    }
+
+    // ---- 假 IIS 检查器 ----
+    public sealed class FakeIisInspector : IIisInspector
+    {
+        public bool Installed = true;
+        public bool AspNetRegistered = true;
+        public string W3Svc = "Running";
+        public string Feature = "Enabled";
+        public bool IsIisInstalled() { return Installed; }
+        public bool IsAspNetRegistered() { return AspNetRegistered; }
+        public string GetW3SvcStatus() { return W3Svc; }
+        public string GetAspNetFeatureState() { return Feature; }
+    }
+
+    // ---- 假下载器 ----
+    public sealed class FakeDownloader : IDownloader
+    {
+        public bool ThrowOnDownload;
+        public string Content = "fakepackage";
+        public void DownloadFile(string url, string destinationPath, IProgress<long> progress)
+        {
+            if (ThrowOnDownload) throw new Exception("模拟下载失败");
+            System.IO.File.WriteAllText(destinationPath, Content);
+            if (progress != null) progress.Report(Content.Length);
+        }
+    }
+
+    // ---- 假进程执行器 ----
+    public sealed class FakeProcessRunner : IProcessRunner
+    {
+        public int ExitCodeToReturn = 0;
+        public bool StartedToReturn = true;
+        public string LastFileName;
+        public string LastArguments;
+        public bool LastVerbRunAs;
+        public ProcessRunResult Run(string fileName, string arguments, bool verbRunAs)
+        {
+            LastFileName = fileName;
+            LastArguments = arguments;
+            LastVerbRunAs = verbRunAs;
+            return new ProcessRunResult
+            {
+                Started = StartedToReturn,
+                ExitCode = ExitCodeToReturn,
+                StandardOutput = "",
+                StandardError = ""
+            };
+        }
+    }
+
+    // ---- 假签名校验：通过反射替换 FixService 内部的 verifier 不现实，
+    //     故签名逻辑单独用真实 WinVerifyTrust 对"未签名文件"测试（见 Program）。 ----
+}
