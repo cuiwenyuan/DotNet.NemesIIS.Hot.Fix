@@ -119,6 +119,7 @@
 4. **权限模型**：检测免提权；仅安装时按需 UAC 提权。
 5. **复验报告**：一键重新检测并导出文本报告。
 6. **中英双语**：同一个 EXE 内置两套字符串表，界面右下角可随时切换；默认按系统 UI 区域自动选择。也可用命令行强制：`DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh`。切换语言不会丢失日志、扫描结果与当前步骤。
+7. **关于页**：第 6 个标签页介绍本程序、显示程序集版本，并提供本工具与 Wangcaisoft.DotNet.Util 的 GitHub 仓库、NuGet 包、微软 CVE/公告等可点击链接。窗口图标取自 Wangcaisoft.DotNet.Util 的 NuGet 图标，已嵌入单个 exe。
 
 ## 构建
 

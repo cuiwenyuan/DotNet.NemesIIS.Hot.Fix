@@ -29,7 +29,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
 
         // 控件
         private TabControl _tabs;
-        private TabPage _tabWelcome, _tabScan, _tabPlan, _tabFix, _tabReport;
+        private TabPage _tabWelcome, _tabScan, _tabPlan, _tabFix, _tabReport, _tabAbout;
         private DataGridView _gridResult;
         private ListView _planList;
         private TextBox _txtLog, _txtReport, _txtOsInfo, _txtPackagePath;
@@ -57,12 +57,33 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             InitializeLayout();
             RefreshPrivilegeLabel();
             AppendLog(L.Get("ui.ready.log"), LogLevel.Info);
+
+            // 标题栏/任务栏图标：ApplicationIcon 只设置 exe 文件图标，
+            // 窗口 Icon 必须显式设置，否则显示 .NET 默认四色图标。
+            SetWindowIcon();
+        }
+
+        /// <summary>从嵌入资源加载 Util 图标作为窗口图标（单文件，无外部依赖）。</summary>
+        private void SetWindowIcon()
+        {
+            try
+            {
+                var asm = typeof(MainForm).Assembly;
+                using (var stream = asm.GetManifestResourceStream("DotNet.NemesIIS.Hot.Fix.UI.AppIcon.ico"))
+                {
+                    if (stream != null) Icon = new Icon(stream);
+                }
+            }
+            catch (Exception)
+            {
+                // 图标加载失败不影响工具功能，保留系统默认图标。
+            }
         }
 
         // ---------------- 布局 ----------------
         private void InitializeLayout()
         {
-            Text = L.Get("app.title");
+            Text = L.Get("app.title") + "  v" + GetAppVersion();
             Size = new Size(1000, 680);
             MinimumSize = new Size(880, 600);
             StartPosition = FormStartPosition.CenterScreen;
@@ -71,7 +92,8 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Padding = new Padding(12) };
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            // 状态栏需容纳 ToolStripComboBox（默认约 25px）；28px 会把下拉框底边裁掉。
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
 
             // 顶部标题区
             var header = new Panel { Dock = DockStyle.Fill, Height = 64 };
@@ -98,24 +120,48 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             _tabPlan = BuildPlanTab();
             _tabFix = BuildFixTab();
             _tabReport = BuildReportTab();
+            _tabAbout = BuildAboutTab();
             _tabs.TabPages.Add(_tabWelcome);
             _tabs.TabPages.Add(_tabScan);
             _tabs.TabPages.Add(_tabPlan);
             _tabs.TabPages.Add(_tabFix);
             _tabs.TabPages.Add(_tabReport);
+            _tabs.TabPages.Add(_tabAbout);
             root.Controls.Add(_tabs);
 
-            // 底部状态栏（右侧为语言切换）
-            _status = new StatusStrip();
-            _statusLabel = new ToolStripStatusLabel(L.Get("ui.status.ready"));
-            _cmbLanguage = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
+            // 底部状态栏：左侧为状态与版本，右侧为语言切换。
+            // 显式关闭 AutoSize / 尺寸手柄并固定高度，避免下拉框被底边裁切。
+            _status = new StatusStrip
+            {
+                AutoSize = false,
+                Height = 36,
+                SizingGrip = false,
+                Padding = new Padding(8, 5, 8, 3)
+            };
+            _statusLabel = new ToolStripStatusLabel(L.Get("ui.status.ready"))
+            {
+                Margin = new Padding(0, 0, 8, 0)
+            };
+            _cmbLanguage = new ToolStripComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Width = 120,
+                AutoSize = false,
+                Height = 24,
+                Margin = new Padding(2, 0, 2, 0)
+            };
             _cmbLanguage.Items.Add("中文");
             _cmbLanguage.Items.Add("English");
             _cmbLanguage.SelectedIndex = L.Language == AppLanguage.English ? 1 : 0;
             _cmbLanguage.SelectedIndexChanged += OnLanguageChanged;
             _status.Items.Add(_statusLabel);
             _status.Items.Add(new ToolStripStatusLabel(" ") { Spring = true });
-            _status.Items.Add(new ToolStripStatusLabel(L.Get("ui.language")));
+            _status.Items.Add(new ToolStripStatusLabel(L.Get("about.version") + GetAppVersion()));
+            _status.Items.Add(new ToolStripSeparator());
+            _status.Items.Add(new ToolStripStatusLabel(L.Get("ui.language"))
+            {
+                Margin = new Padding(4, 0, 2, 0)
+            });
             _status.Items.Add(_cmbLanguage);
             root.Controls.Add(_status);
 
@@ -293,6 +339,108 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             root.Controls.Add(bottom);
             page.Controls.Add(root);
             return page;
+        }
+
+        private TabPage BuildAboutTab()
+        {
+            var page = new TabPage(L.Get("ui.tab.about"));
+            // FlowLayoutPanel 按添加顺序自上而下排列，不会出现 Dock.Top 的逆序问题。
+            var root = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown,
+                WrapContents = false, AutoScroll = true, Padding = new Padding(24, 18, 24, 18),
+                BackColor = Color.White
+            };
+
+            root.Controls.Add(new Label
+            {
+                Text = L.Get("about.title"), Font = new Font(L.FontName, 14f, FontStyle.Bold),
+                AutoSize = true, Margin = new Padding(0, 0, 0, 10)
+            });
+            root.Controls.Add(new Label
+            {
+                Text = L.Get("about.version") + GetAppVersion(),
+                Font = new Font(L.FontName, 10f), AutoSize = true, Margin = new Padding(0, 0, 0, 6)
+            });
+            root.Controls.Add(new Label
+            {
+                Text = L.Get("about.desc"), Font = new Font(L.FontName, 9f),
+                AutoSize = true, Margin = new Padding(0, 0, 0, 6), MaximumSize = new Size(900, 0)
+            });
+            root.Controls.Add(new Label
+            {
+                Text = L.Get("about.license"), Font = new Font(L.FontName, 9f),
+                AutoSize = true, Margin = new Padding(0, 4, 0, 4), MaximumSize = new Size(900, 0)
+            });
+            root.Controls.Add(new Label
+            {
+                Text = L.Get("about.links"), Font = new Font(L.FontName, 10f, FontStyle.Bold),
+                AutoSize = true, Margin = new Padding(0, 16, 0, 8)
+            });
+
+            AddLinkRow(root, L.Get("about.link.toolRepo"), "https://github.com/cuiwenyuan/DotNet.NemesIIS.Hot.Fix");
+            AddLinkRow(root, L.Get("about.link.utilRepo"), "https://github.com/cuiwenyuan/DotNet.Util");
+            AddLinkRow(root, L.Get("about.link.utilNuget"), "https://www.nuget.org/packages/Wangcaisoft.DotNet.Util");
+            AddLinkRow(root, L.Get("about.link.newlifeCore"), "https://www.nuget.org/packages/NewLife.Core");
+            AddLinkRow(root, L.Get("about.link.releaseNotes"), "https://learn.microsoft.com/en-us/dotnet/framework/release-notes/2026/12-08-december-cumulative-update");
+            AddLinkRow(root, L.Get("about.link.msrc"), "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748");
+
+            root.Controls.Add(new Label
+            {
+                Text = L.Get("about.iconsrc"), Font = new Font(L.FontName, 8f), ForeColor = Color.FromArgb(110, 110, 110),
+                AutoSize = true, Margin = new Padding(0, 14, 0, 0), MaximumSize = new Size(900, 0)
+            });
+            root.Controls.Add(new Label
+            {
+                Text = L.Get("about.footer"), Font = new Font(L.FontName, 8f), ForeColor = Color.FromArgb(110, 110, 110),
+                AutoSize = true, Margin = new Padding(0, 4, 0, 0)
+            });
+
+            page.Controls.Add(root);
+            return page;
+        }
+
+        private void AddLinkRow(FlowLayoutPanel root, string label, string url)
+        {
+            var row = new Panel { Size = new Size(900, 22), Margin = new Padding(0, 1, 0, 1) };
+            var nameLabel = new Label
+            {
+                Text = label, AutoSize = true, Font = new Font(L.FontName, 9f),
+                Location = new Point(0, 2), Width = 260
+            };
+            var link = new LinkLabel
+            {
+                Text = url, AutoSize = true, Font = new Font(L.FontName, 9f),
+                LinkColor = Color.FromArgb(0, 102, 204), Location = new Point(266, 2)
+            };
+            link.Links.Add(0, link.Text.Length, url);
+            link.LinkClicked += (s, e) =>
+            {
+                try
+                {
+                    string target = e.Link.LinkData as string ?? url;
+                    System.Diagnostics.Process.Start(target);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(L.Get("msg.browserFail") + ex.Message, L.Get("msg.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            row.Controls.Add(link);
+            row.Controls.Add(nameLabel);
+            root.Controls.Add(row);
+        }
+
+        private static string GetAppVersion()
+        {
+            try
+            {
+                var asm = typeof(MainForm).Assembly;
+                var v = asm.GetName().Version;
+                if (v != null) return v.ToString();
+            }
+            catch (Exception) { }
+            return "1.0.0.0";
         }
 
         // ---------------- 行为 ----------------

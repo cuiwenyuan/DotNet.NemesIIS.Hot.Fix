@@ -103,6 +103,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("ui.tab.plan", "3 · 修复方案", "3 · Fix Plan");
             Add("ui.tab.fix", "4 · 执行修复", "4 · Apply Fix");
             Add("ui.tab.report", "5 · 复验报告", "5 · Verification Report");
+            Add("ui.tab.about", "6 · 关于", "6 · About");
             Add("ui.ready.log", "工具已就绪。点击【开始检测】评估本机 CVE-2026-142748 漏洞情况。", "Tool is ready. Click Start Scan to assess this machine for CVE-2026-142748.");
             Add("ui.privilege.admin", "● 当前：管理员权限", "● Current: Administrator");
             Add("ui.privilege.user", "○ 当前：普通权限（安装时将请求提权）", "○ Current: Standard user (elevation will be requested on install)");
@@ -159,6 +160,9 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "· 检测本身不需要管理员权限；只有安装补丁时才会请求 UAC 提权。\r\n" +
                 "· 安装补丁后通常需要重启服务器或至少重启 IIS 才能彻底生效。\r\n" +
                 "· 生产环境建议先在测试机验证。修复后如怀疑已被入侵，应轮换数据库连接串/API 密钥等机密。\r\n\r\n" +
+                "开源与可验证性\r\n" +
+                "────────────────────────────────────────────────────\r\n" +
+                "本工具采用 MIT 开源协议，源代码公开。如对安全性有疑问，可自行检查代码并从源码编译。\r\n\r\n" +
                 "免责声明\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "本工具仅用于授权范围内的安全加固。补丁包来自微软官方，请通过官方渠道获取。",
@@ -178,9 +182,35 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "· Scanning needs no administrator rights; elevation is requested only when installing an update.\r\n" +
                 "· A server restart (or at least an IIS restart) is normally required for the fix to take effect.\r\n" +
                 "· Validate in a test environment first. If compromise is suspected, rotate database connection strings / API keys and other secrets.\r\n\r\n" +
+                "Open source and verifiability\r\n" +
+                "────────────────────────────────────────────────────\r\n" +
+                "This tool is MIT licensed and its source code is public. If you have security concerns, inspect the code and build it from source yourself.\r\n\r\n" +
                 "Disclaimer\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "For authorized security hardening only. Packages come from Microsoft official sources; obtain them through official channels.");
+
+            // ---------- 关于页 ----------
+            Add("about.title", "关于本程序", "About This Tool");
+            Add("about.desc",
+                "DotNet.NemesIIS.Hot.Fix 是一款免安装、零第三方依赖的绿色工具，用于检测并修复 Windows 上的 CVE-2026-142748（NemesIIS）远程代码执行漏洞。\r\n" +
+                "支持 Windows 服务器与客户端，基于 .NET Framework 4.6.2 构建，双击即可运行。",
+                "DotNet.NemesIIS.Hot.Fix is a portable, zero-third-party-dependency tool for detecting and remediating CVE-2026-142748 (NemesIIS) RCE on Windows.\r\n" +
+                "It supports Windows Server and client, is built on .NET Framework 4.6.2, and runs by double-clicking.");
+            Add("about.version", "版本：", "Version: ");
+            Add("about.license",
+                "开源协议：MIT。本工具为全开源项目（仓库地址见下方），任何人都可以审阅源代码、自行编译。\r\n" +
+                "若对二进制文件的安全性有疑问，请自行检查代码并从源码编译，无需信任任何预编译分发包。",
+                "License: MIT. This tool is fully open source (repository link below); anyone can review the source code and build it independently.\r\n" +
+                "If you have security concerns about the binary, inspect the code and compile from source yourself instead of trusting any pre-built package.");
+            Add("about.links", "项目链接（点击可在浏览器中打开）", "Project links (click to open in browser)");
+            Add("about.link.toolRepo", "本工具 GitHub 仓库", "Tool GitHub repository");
+            Add("about.link.utilRepo", "Wangcaisoft.DotNet.Util（图标来源）GitHub", "Wangcaisoft.DotNet.Util (icon source) GitHub");
+            Add("about.link.utilNuget", "Wangcaisoft.DotNet.Util NuGet", "Wangcaisoft.DotNet.Util NuGet");
+            Add("about.link.newlifeCore", "NewLife.Core（版本号方案参考）NuGet", "NewLife.Core (versioning reference) NuGet");
+            Add("about.link.msrc", "微软 CVE-2026-142748 安全公告", "Microsoft CVE-2026-142748 security advisory");
+            Add("about.link.releaseNotes", "微软 2026-12-08 .NET Framework 更新说明", "Microsoft 2026-12-08 .NET Framework update notes");
+            Add("about.iconsrc", "程序图标取自 Wangcaisoft.DotNet.Util 的 NuGet 包图标，已转换为多尺寸 ICO 嵌入本程序。", "The app icon is taken from the Wangcaisoft.DotNet.Util NuGet package icon, converted to a multi-size ICO and embedded in this tool.");
+            Add("about.footer", "仅用于授权范围内的安全加固。", "For authorized security hardening only.");
 
             // ---------- UI 消息与对话框 ----------
             Add("msg.selectPlan", "请先选择一个修复方案。", "Please select a fix plan first.");

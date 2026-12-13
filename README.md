@@ -119,6 +119,7 @@ One-click fix goes through Windows Update Agent (WUA) and depends on the machine
 4. **Privilege model**: detection needs no elevation; UAC elevation only when installing.
 5. **Re-verification report**: one-click re-scan and export a text report.
 6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh`. Switching languages does not lose logs, scan results, or the current step.
+7. **About tab**: a 6th tab describing the tool, showing the assembly version, and linking to the GitHub repos (this tool and Wangcaisoft.DotNet.Util), the NuGet packages, and the Microsoft CVE/advisory pages. The window icon is the Wangcaisoft.DotNet.Util NuGet icon, embedded into the single exe.
 
 ## Build
 
