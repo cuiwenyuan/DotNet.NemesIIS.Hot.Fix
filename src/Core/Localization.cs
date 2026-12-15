@@ -118,6 +118,14 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("ui.col.risk", "风险", "Risk");
             Add("ui.col.reason", "说明", "Details");
             Add("ui.plan.hint", "针对受影响分支，按本机系统动态匹配的官方更新（双击一行打开官方页面）：", "Official updates matched to this machine's OS and affected branches (double-click a row to open the official page):");
+            Add("ui.principles.title", "★ 修复三原则（务必先读）", "★ Three key principles (read this first)");
+            Add("ui.principles.body",
+                "① 优先用 Windows Update 并更新到最新——把所有补丁打齐。\r\n" +
+                "② IIS 中不再使用的 .NET 2/3.5：从 IIS 移除，而不是打补丁。\r\n" +
+                "③ 官方已停止更新支持的系统：只能升级 OS，WAF 只是临时缓解。",
+                "① Prefer Windows Update and update to the latest — apply ALL patches.\r\n" +
+                "② Unused .NET 2/3.5 in IIS: remove it from IIS instead of patching.\r\n" +
+                "③ OS with no more Microsoft updates: upgrade the OS; WAF is only temporary.");
             Add("ui.plan.col.branch", "分支", "Branch");
             Add("ui.plan.col.current", "当前版本", "Current");
             Add("ui.plan.col.required", "目标基线", "Target Baseline");
@@ -155,6 +163,11 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "2. 以 System.Web.dll / mscorwks.dll 的文件版本为判定依据（注册表 Version 会误判，不可靠）。\r\n" +
                 "3. 按“操作系统 + .NET 版本”动态匹配微软官方 2026-12-08 安全更新（KB 号）。\r\n" +
                 "4. 支持在线下载或离线导入补丁包，校验微软数字签名后静默安装，安装后自动复验。\r\n\r\n" +
+                "★ 修复三原则（务必先读）\r\n" +
+                "────────────────────────────────────────────────────\r\n" +
+                "① 优先用 Windows Update 并更新到最新——把所有补丁打齐。\r\n" +
+                "② IIS 中不再使用的 .NET 2/3.5：从 IIS 移除，而不是打补丁。\r\n" +
+                "③ 官方已停止更新支持的系统：只能升级 OS，WAF 只是临时缓解。\r\n\r\n" +
                 "使用建议\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "· 检测本身不需要管理员权限；只有安装补丁时才会请求 UAC 提权。\r\n" +
@@ -177,6 +190,11 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "2. Uses the FILE VERSION of System.Web.dll / mscorwks.dll as the basis for judgment (the registry Version value can mislead).\r\n" +
                 "3. Dynamically matches the official Microsoft 2026-12-08 security update (KB number) by OS + .NET version.\r\n" +
                 "4. Supports online download or offline import of the package, verifies the Microsoft signature, installs silently, then re-verifies.\r\n\r\n" +
+                "★ Three key principles (read this first)\r\n" +
+                "────────────────────────────────────────────────────\r\n" +
+                "① Prefer Windows Update and update to the latest — apply ALL patches.\r\n" +
+                "② Unused .NET 2/3.5 in IIS: remove it from IIS instead of patching.\r\n" +
+                "③ OS with no more Microsoft updates: upgrade the OS; WAF is only temporary.\r\n\r\n" +
                 "Recommendations\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "· Scanning needs no administrator rights; elevation is requested only when installing an update.\r\n" +

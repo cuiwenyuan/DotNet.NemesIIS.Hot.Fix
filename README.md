@@ -10,6 +10,16 @@ A no-install, portable detection and remediation tool for **CVE-2026-142748 (Nem
 - Form factor: a single `DotNet.NemesIIS.Hot.Fix.exe`, WinForms UI, no installer, double-click to run.
 - Dependencies: **zero third-party NuGet** (even `Wangcaisoft.DotNet.Util` is not used); only .NET Framework BCL + Win32 P/Invoke.
 
+## ★ Three key principles (read this first)
+
+Before applying any fix, follow these three rules in order:
+
+1. **Prefer Windows Update where available — and update to the latest, i.e. apply ALL patches.** If Windows Update / WSUS offers the update, use method ① one-click install and bring the machine fully up to date. A fully patched system clears this CVE and many others at once; manual download is only a fallback when WUA cannot find the update.
+2. **For .NET 2.0 / 3.5 that is installed in IIS but no longer used, remove it from IIS instead of patching it.** Removing an unused legacy component eliminates the attack surface for good. See the step-by-step guide: [Removing unused .NET Framework 2.0 / 3.5 from IIS](docs/remove-dotnet35-from-iis.md). Verify no application depends on it first.
+3. **For operating systems Microsoft no longer provides Windows Update security updates for, the only real option is to upgrade the OS.** Windows 11 21H2/22H2/23H2, Server 2008/2012 and other out-of-support versions have no patch in the official matrix. The tool will not offer a wrong KB; perimeter protection (WAF/IPS) is only temporary — upgrading to a supported OS is the permanent fix.
+
+> These three principles are also shown on the tool's **Overview** and **Fix plan** tabs, so they are visible at the point of decision.
+
 ## The correct detection criterion (the core of this tool)
 
 Determining whether a system is patched **must be based on the file version**, not the registry `Version` string (the latter is a runtime version and can mislead — we observed a machine whose registry showed `4.8.10008` while the file version was `4.8.10011.0`).
@@ -203,7 +213,7 @@ src/
 
 - **Version format**: `MAJOR.MINOR.YEAR.MMDD` (same date-based scheme as NewLife.Core / Wangcaisoft.DotNet.Util), e.g. `1.0.2026.1213`. The version is generated at build time from the UTC date and written into the exe's `AssemblyVersion` / `FileVersion` / `InformationalVersion`; `InformationalVersion` also carries the git commit hash.
 - **App icon**: the WinForms icon is the [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) NuGet package icon (`logo.128.png`), converted to a multi-size `.ico` (16/32/48/64/128) and embedded into the single exe — still **zero third-party NuGet dependencies** at build and runtime.
-- **Automatic release**: pushing a `v*` tag (e.g. `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`) triggers `.github/workflows/release.yml`, which builds on a Windows runner, runs the self-tests, and publishes a zip (single exe + both READMEs + `LICENSE` + SHA256) to **GitHub Releases**. The tag's version is injected into the exe so the Release name and the binary version always match.
+- **Automatic release**: pushing a `v*` tag (e.g. `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`) triggers `.github/workflows/release.yml`, which builds on a Windows runner, runs the self-tests, and publishes a zip (single exe + both READMEs + `LICENSE` + bilingual screenshots in `docs/screenshots/` + the .NET 3.5 removal guide + SHA256) to **GitHub Releases**. The tag's version is injected into the exe so the Release name and the binary version always match.
 - The local `publish/` directory is no longer committed — official binaries come only from GitHub Releases.
 
 ```bash

@@ -10,6 +10,16 @@
 - 形态：单个 `DotNet.NemesIIS.Hot.Fix.exe`，WinForms 界面，免安装，双击即用。
 - 依赖：**零第三方 NuGet**（含 `Wangcaisoft.DotNet.Util` 也未使用）；仅 .NET Framework BCL + Win32 P/Invoke。
 
+## ★ 三条处理原则（务必先读）
+
+实施修复前，请按以下顺序遵循这三条原则：
+
+1. **能用 Windows Update 更新的优先使用，并且更新到最新——也就是把所有补丁都打上。** 只要 Windows Update / WSUS 能提供更新，就用方式 ① 一键安装，并把系统更新到最新状态。打齐补丁可一次性清除本漏洞及其它已知风险；手动下载仅作为 WUA 找不到更新时的兜底手段。
+2. **IIS 中已安装、但现在不再使用的 .NET 2.0 / 3.5，请从 IIS 中移除，而不是给它打补丁。** 移除不再使用的老组件可以彻底消除攻击面。操作步骤见：[从 IIS 移除不再使用的 .NET Framework 2.0 / 3.5](docs/remove-dotnet35-from-iis.zh-CN.md)。移除前请先确认没有任何程序依赖它。
+3. **对于微软官方已不再提供 Windows Update 安全更新支持的操作系统，唯一根治办法就是升级 OS。** Windows 11 21H2/22H2/23H2、Server 2008/2012 等已停止支持的版本，官方矩阵中没有对应补丁。工具不会给出错误 KB；边界防护（WAF/IPS）只是临时缓解，升级到受支持的操作系统才是根治。
+
+> 这三条原则同样显示在工具的「说明」页和「修复方案」页，确保在决策时一目了然。
+
 ## 正确的检测口径（本工具的核心）
 
 判定是否已修复**必须看文件版本**，而不是注册表的 `Version` 字符串（后者是运行时版本，会误判——实测有机器注册表显示 `4.8.10008`，文件版本却是 `4.8.10011.0`）。
@@ -203,7 +213,7 @@ src/
 
 - **版本号格式**：`主版本.次版本.年份.MMDD`（与 NewLife.Core / Wangcaisoft.DotNet.Util 同款日期式方案），例如 `1.0.2026.1213`。版本在构建时按 UTC 日期自动生成，写入 exe 的 `AssemblyVersion` / `FileVersion` / `InformationalVersion`；`InformationalVersion` 还会带上 git commit hash。
 - **程序图标**：WinForms 图标取自 [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) 的 NuGet 包图标（`logo.128.png`），已转换为多尺寸 `.ico`（16/32/48/64/128）并嵌入单个 exe——构建与运行时仍为**零第三方 NuGet 依赖**。
-- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + 双语 README + `LICENSE` + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
+- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + 双语 README + `LICENSE` + 双语截图 `docs/screenshots/` + .NET 3.5 移除指南 + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
 - 本地 `publish/` 目录不再入库，正式二进制只从 GitHub Releases 获取。
 
 ```bash

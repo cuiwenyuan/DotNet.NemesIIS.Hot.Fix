@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stop-color="#0b1220"/><stop offset="55%" stop-color="#111a30"/><stop offset="100%" stop-color="#1a1228"/>
+</linearGradient>
+<radialGradient id="glowR" cx="85%" cy="8%" r="70%">
+  <stop offset="0%" stop-color="#e74c3c" stop-opacity="0.28"/><stop offset="100%" stop-color="#e74c3c" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="glowG" cx="15%" cy="92%" r="70%">
+  <stop offset="0%" stop-color="#27ae60" stop-opacity="0.20"/><stop offset="100%" stop-color="#27ae60" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="num" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#ff6b5b"/><stop offset="100%" stop-color="#c0392b"/>
+</linearGradient>
+<pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+  <path d="M36 0H0V36" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+</pattern>
+<filter id="sglow" x="-50%" y="-50%" width="200%" height="200%">
+  <feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+</defs>
+<rect width="1080" height="1440" fill="url(#bg)"/>
+<rect width="1080" height="1440" fill="url(#grid)"/>
+<rect width="1080" height="1440" fill="url(#glowG)"/>
+<rect x="0" y="0" width="9" height="1440" rx="0" fill="#e74c3c"/>
+<text x="76" y="86" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="bold" fill="#8fa3c4" text-anchor="start" letter-spacing="2">NemesIIS · CVE-2026-142748</text>
+<text x="1004" y="86" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#5c6d8a" text-anchor="end" letter-spacing="0">06 / 06</text>
+<rect x="76" y="110" width="928" height="2" rx="0" fill="#ffffff" fill-opacity="0.1"/>
+<rect x="76" y="164" width="8" height="52" rx="0" fill="#e74c3c"/>
+<text x="104" y="210" font-family="Microsoft YaHei, sans-serif" font-size="56" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">为什么敢开源</text>
+<text x="104" y="266" font-family="Microsoft YaHei, sans-serif" font-size="32" font-weight="normal" fill="#8fa3c4" text-anchor="start" letter-spacing="0">因为你不用信任我这个分发者</text>
+<text x="76" y="380" font-family="Microsoft YaHei, sans-serif" font-size="34" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">它就是一个查漏洞、装微软官方补丁的工具</text>
+<text x="76" y="440" font-family="Microsoft YaHei, sans-serif" font-size="34" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">没有任何需要藏着掖着的地方。</text>
+<rect x="76" y="520" width="928" height="168" rx="10" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-width="1"/>
+<rect x="76" y="520" width="10" height="168" rx="0" fill="#27ae60"/>
+<text x="116" y="590" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#4ade80" text-anchor="start" letter-spacing="0">MIT 协议</text>
+<text x="116" y="646" font-family="Microsoft YaHei, sans-serif" font-size="28" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">源码全部公开，自由审阅与编译</text>
+<rect x="76" y="712" width="928" height="168" rx="10" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-width="1"/>
+<rect x="76" y="712" width="10" height="168" rx="0" fill="#27ae60"/>
+<text x="116" y="782" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#4ade80" text-anchor="start" letter-spacing="0">零第三方依赖</text>
+<text x="116" y="838" font-family="Microsoft YaHei, sans-serif" font-size="28" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">只用 .NET Framework BCL + Win32 P/Invoke</text>
+<rect x="76" y="904" width="928" height="168" rx="10" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-width="1"/>
+<rect x="76" y="904" width="10" height="168" rx="0" fill="#27ae60"/>
+<text x="116" y="974" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#4ade80" text-anchor="start" letter-spacing="0">89 项测试全过</text>
+<text x="116" y="1030" font-family="Microsoft YaHei, sans-serif" font-size="28" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">版本比较、补丁矩阵、签名校验全覆盖</text>
+<rect x="76" y="1110" width="928" height="200" rx="10" fill="#e74c3c" fill-opacity="0.1" stroke="#e74c3c" stroke-width="1.5"/>
+<text x="540.0" y="1180" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="0">你的机器是“真的安全”，</text>
+<text x="540.0" y="1244" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#ff8a7a" text-anchor="middle" letter-spacing="0">还是“注册表看起来安全”？</text>
+<rect x="76" y="1322" width="928" height="2" rx="0" fill="#ffffff" fill-opacity="0.1"/>
+<text x="76" y="1366" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="normal" fill="#5c6d8a" text-anchor="start" letter-spacing="0">MIT 开源 · 零依赖 · 可自行编译审计</text>
+<text x="76" y="1398" font-family="Microsoft YaHei, sans-serif" font-size="19" font-weight="normal" fill="#475975" text-anchor="start" letter-spacing="0">数据来源：微软官方通告及多家安全厂商风险通告 · 仅用于授权范围内的安全加固</text>
+</svg>

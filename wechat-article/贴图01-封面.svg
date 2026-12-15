@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stop-color="#0b1220"/><stop offset="55%" stop-color="#111a30"/><stop offset="100%" stop-color="#1a1228"/>
+</linearGradient>
+<radialGradient id="glowR" cx="85%" cy="8%" r="70%">
+  <stop offset="0%" stop-color="#e74c3c" stop-opacity="0.28"/><stop offset="100%" stop-color="#e74c3c" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="glowG" cx="15%" cy="92%" r="70%">
+  <stop offset="0%" stop-color="#27ae60" stop-opacity="0.20"/><stop offset="100%" stop-color="#27ae60" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="num" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#ff6b5b"/><stop offset="100%" stop-color="#c0392b"/>
+</linearGradient>
+<pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+  <path d="M36 0H0V36" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+</pattern>
+<filter id="sglow" x="-50%" y="-50%" width="200%" height="200%">
+  <feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+</defs>
+<rect width="1080" height="1440" fill="url(#bg)"/>
+<rect width="1080" height="1440" fill="url(#grid)"/>
+<rect width="1080" height="1440" fill="url(#glowR)"/>
+<rect x="0" y="0" width="9" height="1440" rx="0" fill="#e74c3c"/>
+<text x="76" y="86" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="bold" fill="#8fa3c4" text-anchor="start" letter-spacing="2">NemesIIS · CVE-2026-142748</text>
+<text x="1004" y="86" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#5c6d8a" text-anchor="end" letter-spacing="0">01 / 06</text>
+<rect x="76" y="110" width="928" height="2" rx="0" fill="#ffffff" fill-opacity="0.1"/>
+<text x="76" y="210" font-family="Microsoft YaHei, sans-serif" font-size="30" font-weight="bold" fill="#e74c3c" text-anchor="start" letter-spacing="4">安全预警 / SECURITY ALERT</text>
+<text x="84" y="250" font-family="Microsoft YaHei, sans-serif" font-size="30" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">微软紧急修复 · CVSS 9.8 · 正在被利用</text>
+<text x="540.0" y="620" font-family="Arial, sans-serif" font-size="400" font-weight="bold" fill="url(#num)" text-anchor="middle" letter-spacing="0" opacity="1">9.8</text>
+<text x="540.0" y="690" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#ff8a7a" text-anchor="middle" letter-spacing="8">严重 / CRITICAL</text>
+<rect x="76" y="760" width="928" height="2" rx="0" fill="#ffffff" fill-opacity="0.12"/>
+<text x="76" y="880" font-family="Microsoft YaHei, sans-serif" font-size="76" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">一个 HTTP 请求</text>
+<text x="76" y="976" font-family="Microsoft YaHei, sans-serif" font-size="76" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">就能拿下整台 IIS 服务器</text>
+<text x="76" y="1060" font-family="Microsoft YaHei, sans-serif" font-size="34" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">NemesIIS 远程代码执行漏洞（CVE-2026-142748）</text>
+<rect x="76" y="1118" width="470" height="66" rx="10" fill="#e74c3c" fill-opacity="0.14" stroke="#e74c3c" stroke-width="1.5"/>
+<text x="100" y="1163" font-family="Microsoft YaHei, sans-serif" font-size="30" font-weight="bold" fill="#ff8a7a" text-anchor="start" letter-spacing="0">未认证 RCE · 无需用户交互</text>
+<text x="540.0" y="1270" font-family="Microsoft YaHei, sans-serif" font-size="30" font-weight="normal" fill="#8fa3c4" text-anchor="middle" letter-spacing="0">← 左右滑动，看完整解析 →</text>
+<rect x="76" y="1322" width="928" height="2" rx="0" fill="#ffffff" fill-opacity="0.1"/>
+<text x="76" y="1366" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="normal" fill="#5c6d8a" text-anchor="start" letter-spacing="0">NemesIIS 漏洞 · 一张图看懂</text>
+<text x="76" y="1398" font-family="Microsoft YaHei, sans-serif" font-size="19" font-weight="normal" fill="#475975" text-anchor="start" letter-spacing="0">数据来源：微软官方通告及多家安全厂商风险通告 · 仅用于授权范围内的安全加固</text>
+</svg>

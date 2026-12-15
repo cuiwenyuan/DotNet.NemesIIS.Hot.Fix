@@ -209,6 +209,72 @@ namespace DotNet.NemesIIS.Hot.Fix.Tests
                 Equal(OsProfile.Win10_22H2, OsDetector.Analyze(19045, "Windows 10 Pro", "22H2").Profile);
                 Equal(OsProfile.Win11_22H2, OsDetector.Analyze(22621, "Windows 11 Pro", "22H2").Profile);
             });
+
+            // ---- 展示名与画像一致性（用户实测 bug：Win11 注册表仍写 Windows 10）----
+            Run("【回归】Win11 22H2 注册表写Windows 10 Pro→展示为Windows 11 Pro", () =>
+            {
+                var reg = new FakeOsRegistry();
+                reg.Values["ProductName"] = "Windows 10 Pro";       // Win11 真机注册表实际值
+                reg.Values["DisplayVersion"] = "22H2";
+                reg.Values["CurrentBuild"] = 22621;
+                reg.Values["UBR"] = 1992;
+                var info = new OsDetector(reg).Detect();
+                Equal(OsProfile.Win11_22H2, info.Profile);
+                Equal("Windows 11 Pro", info.DisplayName);
+                True(info.ToString().StartsWith("Windows 11 Pro", StringComparison.Ordinal));
+                False(info.ToString().StartsWith("Windows 10", StringComparison.Ordinal));
+            });
+            Run("展示名-Win10 各版本保持 Windows 10 + 后缀", () =>
+            {
+                Equal("Windows 10 Pro", new OsInfo { ProductName = "Windows 10 Pro", Profile = OsProfile.Win10_21H2 }.DisplayName);
+                Equal("Windows 10 Home", new OsInfo { ProductName = "Windows 10 Home", Profile = OsProfile.Win10_22H2 }.DisplayName);
+                Equal("Windows 10 Enterprise", new OsInfo { ProductName = "Windows 10 Enterprise", Profile = OsProfile.Win10_1809_Server2019 }.DisplayName);
+            });
+            Run("展示名-Win11 全系列画像均输出 Windows 11", () =>
+            {
+                OsProfile[] win11 = { OsProfile.Win11_21H2, OsProfile.Win11_22H2, OsProfile.Win11_23H2,
+                    OsProfile.Win11_24H2_25H2_Server2025, OsProfile.Win11_26H1, OsProfile.Win11_26H2,
+                    OsProfile.Win10_22H2 }; // 最后一项验证 24H2/25H2 共用画像的客户端展示
+                for (int i = 0; i < win11.Length - 1; i++)
+                    Equal("Windows 11 Pro", new OsInfo { ProductName = "Windows 10 Pro", Profile = win11[i] }.DisplayName);
+                Equal("Windows 10 Pro", new OsInfo { ProductName = "Windows 10 Pro", Profile = win11[win11.Length - 1] }.DisplayName);
+            });
+            Run("展示名-Win11 Home China 保留中文版本后缀", () =>
+            {
+                Equal("Windows 11 Home China",
+                    new OsInfo { ProductName = "Windows 10 Home China", Profile = OsProfile.Win11_26H2 }.DisplayName);
+            });
+            Run("展示名-Server 原样保留不被改成 Windows 11/10", () =>
+            {
+                Equal("Microsoft Windows Server 2025 Standard",
+                    new OsInfo { ProductName = "Microsoft Windows Server 2025 Standard", Profile = OsProfile.Win11_24H2_25H2_Server2025 }.DisplayName);
+                Equal("Microsoft Windows Server 2022 Standard",
+                    new OsInfo { ProductName = "Microsoft Windows Server 2022 Standard", Profile = OsProfile.Server2022 }.DisplayName);
+                Equal("Microsoft Windows Server 2019 Datacenter",
+                    new OsInfo { ProductName = "Microsoft Windows Server 2019 Datacenter", Profile = OsProfile.Win10_1809_Server2019 }.DisplayName);
+            });
+            Run("展示名-旧版/未知系统原样保留", () =>
+            {
+                Equal("Windows 7 Professional",
+                    new OsInfo { ProductName = "Windows 7 Professional", Profile = OsProfile.LegacyUnsupported }.DisplayName);
+            });
+            Run("展示名-所有画像均无 Windows 10/11 与 Profile 代次冲突", () =>
+            {
+                // 遍历全部画像 × 真实注册表 ProductName，断言展示名产品族与画像代次一致。
+                var profiles = (OsProfile[])Enum.GetValues(typeof(OsProfile));
+                foreach (var profile in profiles)
+                {
+                    var info = new OsInfo { ProductName = "Windows 10 Pro", Profile = profile };
+                    string shown = info.DisplayName;
+                    bool isWin11Profile = profile == OsProfile.Win11_21H2 || profile == OsProfile.Win11_22H2 ||
+                        profile == OsProfile.Win11_23H2 || profile == OsProfile.Win11_24H2_25H2_Server2025 ||
+                        profile == OsProfile.Win11_26H1 || profile == OsProfile.Win11_26H2;
+                    if (isWin11Profile)
+                        True(shown.StartsWith("Windows 11", StringComparison.Ordinal), profile + " 展示为 " + shown);
+                    else
+                        False(shown.StartsWith("Windows 11", StringComparison.Ordinal), profile + " 误展示为 Win11: " + shown);
+                }
+            });
         }
 
         private static void FrameworkDetectorTests()

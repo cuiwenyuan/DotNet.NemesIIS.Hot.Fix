@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>公众号文章 HTML 版</title>
+</head>
+<body style="margin:0;padding:24px 0;background-color:#f2f2f2;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC','Microsoft YaHei',sans-serif;">
+<div style="max-width:677px;margin:0 auto;padding:28px 20px;background-color:#ffffff;box-sizing:border-box;">
+
+  <p style="margin:0 0 22px 0;font-size:23px;line-height:1.5;font-weight:bold;color:#1a1a1a;letter-spacing:0.3px;">9.8 分漏洞正在被利用，我发现很多运维都"查错了"自己修没修</p>
+
+  <p style="margin:0 0 20px 0;font-size:15px;line-height:1.9;color:#888888;border-left:3px solid #1a5490;padding-left:12px;">CVSS 9.8 分，未认证远程代码执行，一个特制的 HTTP 请求就能拿下整台 IIS 服务器。这就是 2026 年 12 月 8 日微软紧急修复的 NemesIIS 漏洞（CVE-2026-142748）。补丁发布后不到一天，网上就出现了 PoC，多家安全厂商监测到了真实利用。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">但真正让我坐不住的，不是漏洞本身。而是我发现，<strong style="color:#c0392b;">很多人判断"我到底修好没有"的方法，从一开始就错了。</strong></p>
+
+  <p style="margin:34px 0 16px 0;font-size:19px;line-height:1.6;font-weight:bold;color:#1a5490;border-left:5px solid #1a5490;padding-left:12px;">这个漏洞到底狠在哪</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">按微软官方通告与多家安全厂商的风险通告，这是 ASP.NET 运行时编译管线里的一处代码注入漏洞。简单说，ASP.NET 在动态编译 aspx 页面时，会把请求路径写进生成源码的编译器指令里。漏洞就出在：路径里的特殊字符——编码过的引号、行分隔符之类——没有被充分转义，攻击者可以借此冲出指令边界，把自己的内容注入源码，然后被服务器老老实实编译、执行。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">它有三个让人头疼的特点。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">第一，纯逻辑缺陷，不靠内存破坏那一套。</strong>全新安装、默认配置的 IIS 加 ASP.NET 环境就能触发。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">第二，它长在平台层，不在某个具体应用里。</strong>哪怕你没部署自己的网站，只要服务器开着 IIS 和经典 ASP.NET，风险就在。Exchange 的 OWA、SharePoint、WSUS、RD Web Access、AD FS、Citrix StoreFront，以及各类基于 Web Forms、MVC 的自研系统，都在影响范围内。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">第三，门槛极低。</strong>未经身份验证的远程攻击者，只需要一个特制请求，就能以 Web 应用进程的权限执行任意代码——部署 WebShell、建立持久化访问、窃取数据库连接串和 API 密钥、以内网跳板横向移动。</p>
+
+  <p style="margin:34px 0 16px 0;font-size:19px;line-height:1.6;font-weight:bold;color:#1a5490;border-left:5px solid #1a5490;padding-left:12px;">谁受影响，谁可以先松口气</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">受影响的是 .NET Framework 3.5，以及 4.6.2、4.7、4.7.1、4.7.2、4.8、4.8.1。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">不在影响范围的是 .NET Framework 4.5、4.5.1、4.5.2、4.6、4.6.1，以及 ASP.NET Core 和 .NET 5 及以上。这个漏洞只存在于经典 ASP.NET、也就是 .NET Framework 的运行时编译管线里。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">这里要泼一盆冷水：4.5 系列"不受这个漏洞影响"，<strong style="color:#c0392b;">绝不等于"安全"。</strong>4.5、4.5.1 早在 2016 年就终止支持，4.5.2 也在 2022 年终止支持，微软不再给它们提供任何安全更新。还在跑的服务器，该做的是尽快迁移到 4.8 或 4.8.1，而不是庆幸。</p>
+
+  <p style="margin:34px 0 16px 0;font-size:19px;line-height:1.6;font-weight:bold;color:#1a5490;border-left:5px solid #1a5490;padding-left:12px;">真正的坑：你可能一直"查错了"</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">这才是重点。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">打完补丁，怎么确认自己真的修好了？很多人的做法是打开注册表，看 Version 那个字符串。比如看到 4.8.10008，就觉得：嗯，版本号挺新，稳了。</p>
+
+  <p style="margin:0 0 12px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">错。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">注册表里的 Version 反映的是运行时版本，它不是用来判断"补丁打了没有"的。<strong style="color:#c0392b;">我在一台真机上实测过：注册表显示的是 4.8.10008，而对应的 System.Web.dll 文件版本其实是 4.8.10011.0。</strong>两个数字根本对不上，看注册表就会得出错误结论。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">正确的口径只有一个：<strong style="color:#1a5490;">看文件版本。</strong>.NET 4.x 看 System.Web.dll，3.5 看 mscorwks.dll，文件版本达到官方修复基线及以上，才算真的修好了。注册表里的 Release 值只配用来判断"你装的是哪个大版本分支"，比如 4.6.2、4.8、4.8.1，不能用来判断补丁级别。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">还有个隐藏陷阱：文件版本号后面常带着"built by"这样的后缀，如果直接按字符串比较，会掉进字典序的坑——在字符串眼里，9 比 10 还大。比较前必须先把后缀剥掉，再按数值比。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">这个坑，正是我做这个工具的起点。</p>
+
+  <p style="margin:34px 0 16px 0;font-size:19px;line-height:1.6;font-weight:bold;color:#1a5490;border-left:5px solid #1a5490;padding-left:12px;">于是我写了个工具</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">它叫 DotNet.NemesIIS.Hot.Fix，MIT 开源，单个 exe，WinForms 界面，免安装，双击即用。几个我比较在意的设计，说说。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">一，权限克制。</strong>检测不需要提权，只有真正安装补丁时才按需弹 UAC。日常排查不用折腾管理员权限。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">二，检测口径就是上面说的文件版本法，而且做了防漏报设计：</strong>当系统版本画像不明确时，一律按最严格的基线判定，并标记"画像不确定"。宁可误报，也不漏报。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">三，修复给三条路。</strong>一是 Windows Update 一键安装，按 KB 搜索安装，不用手动下载；二是在线下载官方补丁包、校验微软签名后静默安装；三是给禁网服务器准备的离线导入本地包，同样验签。补丁一律来自微软官方渠道。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">四，也是最想强调的一点：它不忽悠。</strong>对已经停止支持、官方压根没发补丁的系统，它会明确告诉你"无对应补丁"，并拦住修复入口，不会甩给你一个错误 KB 让你白忙一场。对 .NET 4.5、ASP.NET Core、.NET 5 这些不受影响的情形，它也会如实说明。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">对 3.5 分支，它甚至会提醒你：如果确认没有任何程序依赖老框架，与其打补丁，不如直接关掉这个组件更干净——命令都给你写好了。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">五，中英双语。</strong>同一个 exe 内置两套字符串表，界面右下角随时切换，按系统区域自动选语言。89 项单元与逻辑测试全部通过，覆盖版本比较、补丁矩阵、各版本边界、签名校验失败路径等场景。</p>
+
+  <p style="margin:34px 0 16px 0;font-size:19px;line-height:1.6;font-weight:bold;color:#1a5490;border-left:5px solid #1a5490;padding-left:12px;">为什么敢把它开源</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">因为我做的，就是一个查漏洞、装微软官方补丁的工具，没有任何需要藏着掖着的地方。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">整个项目 MIT 协议，零第三方 NuGet 依赖——只用 .NET Framework 自带的 BCL 和 Win32 的 P/Invoke，连图标都是内置进去的。构建只有一条命令，源码全部公开在 GitHub 上。你可以逐行审，也可以自己编译，完全不用信任我这个分发者。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">在这个"安全工具本身会不会是木马"人人自危的年代，<strong style="color:#c0392b;">开源和零依赖，就是我能给出的最好的诚意。</strong></p>
+
+  <p style="margin:34px 0 16px 0;font-size:19px;line-height:1.6;font-weight:bold;color:#1a5490;border-left:5px solid #1a5490;padding-left:12px;">最后，给你一份行动清单</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">一，先查。</strong>下载后双击运行，看"环境检测"页的色块和每一项的判定依据。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">二，再修。</strong>按"修复方案"页匹配出的 KB 安装补丁，装完记得重启服务器。</p>
+
+  <p style="margin:0 0 16px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">三，复验。</strong>重启后再检测一次，确认文件版本真的达到基线，别停在"我以为"。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;"><strong style="color:#1a5490;">四，特殊情形。</strong>已停服系统或禁网服务器，按工具提示走升级系统或离线导入路径，不要硬套 KB。WAF 规则只是补丁部署期间的临时缓解，替代不了安全更新。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">漏洞不可怕，可怕的是以为自己没事。</p>
+
+  <p style="margin:0 0 20px 0;font-size:17px;line-height:2.0;color:#333333;text-align:justify;letter-spacing:0.5px;">看完这篇，就去查一下你手上的 IIS 服务器吧。<strong style="color:#c0392b;">你的机器是"真的安全"，还是"注册表看起来安全"？</strong>欢迎在留言区说说你的检测结果，也欢迎把这篇转给还在用老办法排查的同事。</p>
+
+  <p style="margin:28px 0 0 0;padding:14px 16px;font-size:13px;line-height:1.9;color:#999999;background-color:#f7f7f7;border-radius:4px;text-align:justify;">说明：本文漏洞信息据微软官方通告及奇安信 CERT、长亭、启明星辰等安全厂商公开风险通告整理，具体修复请以官方公告为准。文中工具仅用于授权范围内的安全加固，安装补丁后如怀疑已被入侵，应轮换数据库连接串、API 密钥等机密并排查异常文件与进程。</p>
+
+</div>
+</body>
+</html>

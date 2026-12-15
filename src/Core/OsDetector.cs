@@ -203,5 +203,29 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 default: return L.Get("os.unknown");
             }
         }
+
+        /// <summary>
+        /// 展示用产品族名称，严格由画像推导，与检测结论一致。
+        /// 不再信任注册表 ProductName 的产品代数（Win11 上它错误地写成 "Windows 10"）。
+        /// </summary>
+        public static string DisplayFamily(OsProfile profile)
+        {
+            switch (profile)
+            {
+                // 这些画像客户端与服务器共用：走到这里说明 ProductName 不含 "server"，
+                // 即客户端系统，故输出客户端产品族（服务器名已在 OsInfo.DisplayName 中原样返回）。
+                case OsProfile.Win10_1607_Server2016:
+                case OsProfile.Win10_1809_Server2019:
+                case OsProfile.Win10_21H2:
+                case OsProfile.Win10_22H2: return "Windows 10";
+                case OsProfile.Win11_21H2:
+                case OsProfile.Win11_22H2:
+                case OsProfile.Win11_23H2:
+                case OsProfile.Win11_24H2_25H2_Server2025:
+                case OsProfile.Win11_26H1:
+                case OsProfile.Win11_26H2: return "Windows 11";
+                default: return L.Get("os.unknown");
+            }
+        }
     }
 }

@@ -76,10 +76,47 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         /// <summary>画像是否不确定（缺 DisplayVersion 等），为真时应按保守阈值并提示人工核对。</summary>
         public bool IsProfileUncertain { get; set; }
 
+        /// <summary>
+        /// 与检测画像一致的展示名称。
+        /// 关键：Windows 11 注册表 ProductName 至今仍写 "Windows 10 Pro"（微软历史遗留），
+        /// 直接用它展示会与 Profile=Win11_* 自相矛盾。此处以 Profile 为准输出正确的产品代数，
+        /// 仅从 ProductName 抽取版本类型后缀（Pro / Home / Enterprise …）。
+        /// </summary>
+        public string DisplayName
+        {
+            get
+            {
+                string p = (ProductName ?? string.Empty).Trim();
+                // 服务器与旧版/未知系统：注册表 ProductName 本身准确，原样展示，
+                // 避免把 "Windows Server 2022 Standard" 错拼成 "Windows 11 …"。
+                if (p.IndexOf("server", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    Profile == OsProfile.LegacyUnsupported || Profile == OsProfile.Unknown)
+                    return p;
+
+                string family = OsDetector.DisplayFamily(Profile);
+                string edition = EditionOf(p);
+                return string.IsNullOrEmpty(edition) ? family : family + " " + edition;
+            }
+        }
+
+        /// <summary>从注册表 ProductName 抽取版本类型后缀（Pro / Home China / Enterprise …）。</summary>
+        private static string EditionOf(string productName)
+        {
+            string p = (productName ?? string.Empty).Trim();
+            if (p.Length == 0) return string.Empty;
+            int i = p.IndexOf("Windows ", StringComparison.OrdinalIgnoreCase);
+            if (i < 0) return string.Empty;
+            string tail = p.Substring(i + "Windows ".Length).Trim();
+            // 跳过代数段：如 "10 Pro" / "11 Home China" → 取 "Pro" / "Home China"。
+            int sp = tail.IndexOf(' ');
+            if (sp < 0) return string.Empty;
+            return tail.Substring(sp + 1).Trim();
+        }
+
         public override string ToString()
         {
             return string.Format("{0} ({1}) build {2}.{3} [{4}]",
-                ProductName, DisplayVersion, CurrentBuild, Ubr, Profile);
+                DisplayName, DisplayVersion, CurrentBuild, Ubr, Profile);
         }
     }
 

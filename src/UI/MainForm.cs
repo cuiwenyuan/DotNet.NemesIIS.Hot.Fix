@@ -236,12 +236,33 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
         private TabPage BuildPlanTab()
         {
             var page = new TabPage(L.Get("ui.tab.plan"));
-            var root = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Padding = new Padding(12) };
+            var root = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(12) };
+            // 顶部醒目原则框，随后是方案说明、方案列表与操作按钮。
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
 
-            root.Controls.Add(new Label { Text = L.Get("ui.plan.hint"), Dock = DockStyle.Fill, Font = new Font(L.FontName, 9f) });
+            var principleBox = new Panel
+            {
+                Dock = DockStyle.Fill, BackColor = Color.FromArgb(255, 249, 226), Padding = new Padding(2)
+            };
+            var pg = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Margin = Padding.Empty };
+            pg.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+            pg.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            pg.Controls.Add(new Label
+            {
+                Text = L.Get("ui.principles.title"), Dock = DockStyle.Fill,
+                Font = new Font(L.FontName, 10f, FontStyle.Bold), ForeColor = Color.FromArgb(160, 90, 0)
+            }, 0, 0);
+            pg.Controls.Add(new Label
+            {
+                Text = L.Get("ui.principles.body"), Dock = DockStyle.Fill, Font = new Font(L.FontName, 9f)
+            }, 0, 1);
+            principleBox.Controls.Add(pg);
+            root.Controls.Add(principleBox, 0, 0);
+
+            root.Controls.Add(new Label { Text = L.Get("ui.plan.hint"), Dock = DockStyle.Fill, Font = new Font(L.FontName, 9f) }, 0, 1);
 
             _planList = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, Font = new Font(L.FontName, 9f) };
             _planList.Columns.Add(L.Get("ui.plan.col.branch"), 130);
@@ -252,7 +273,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             _planList.Columns.Add(L.Get("ui.plan.col.note"), 260);
             _planList.DoubleClick += (s, e) => OpenSelectedPlanPage();
             _planList.SelectedIndexChanged += (s, e) => OnPlanSelected();
-            root.Controls.Add(_planList);
+            root.Controls.Add(_planList, 0, 2);
 
             var bottom = new Panel { Dock = DockStyle.Fill, Height = 48 };
             _btnOpenPage = new Button { Text = L.Get("ui.button.openPage"), Location = new Point(0, 6), Width = 140, Height = 34, Font = new Font(L.FontName, 9f) };
@@ -260,7 +281,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             var btnNext = new Button { Text = L.Get("ui.button.nextFix"), Location = new Point(150, 6), Width = 170, Height = 34, Font = new Font(L.FontName, 10f, FontStyle.Bold) };
             btnNext.Click += (s, e) => { if (_selectedPlan == null) { MessageBox.Show(L.Get("msg.selectPlan")); return; } _tabs.SelectedTab = _tabFix; };
             bottom.Controls.Add(_btnOpenPage); bottom.Controls.Add(btnNext);
-            root.Controls.Add(bottom);
+            root.Controls.Add(bottom, 0, 3);
 
             page.Controls.Add(root);
             return page;

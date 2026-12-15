@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="563" viewBox="0 0 1000 563">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#141a2e"/>
+    </linearGradient>
+    <linearGradient id="redCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a1f28"/>
+      <stop offset="100%" stop-color="#2a1820"/>
+    </linearGradient>
+    <linearGradient id="greenCard" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#163a30"/>
+      <stop offset="100%" stop-color="#122a24"/>
+    </linearGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M28 0H0V28" fill="none" stroke="#ffffff" stroke-opacity="0.03" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="563" fill="url(#bg)"/>
+  <rect width="1000" height="563" fill="url(#grid)"/>
+
+  <text x="500" y="62" font-family="Microsoft YaHei, sans-serif" font-size="34" font-weight="bold" fill="#ffffff" text-anchor="middle">同样是 .NET 4.8，为什么判定结果天差地别？</text>
+  <text x="500" y="100" font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#8fa3c4" text-anchor="middle">打完补丁到底算不算修好，关键看你查的是哪个数字</text>
+
+  <!-- 左卡：错误口径 -->
+  <rect x="44" y="132" width="444" height="330" rx="10" fill="url(#redCard)" stroke="#c0392b" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="86" cy="176" r="22" fill="#c0392b"/>
+  <text x="86" y="185" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#ffffff" text-anchor="middle">×</text>
+  <text x="122" y="184" font-family="Microsoft YaHei, sans-serif" font-size="23" font-weight="bold" fill="#ff8a7a">错误口径</text>
+
+  <text x="70" y="238" font-family="Microsoft YaHei, sans-serif" font-size="17" fill="#c7d2e6">查注册表 Version 字符串</text>
+  <text x="70" y="306" font-family="Arial, sans-serif" font-size="62" font-weight="bold" fill="#ff6b5b">4.8.10008</text>
+  <line x1="70" y1="326" x2="462" y2="326" stroke="#ffffff" stroke-opacity="0.12"/>
+  <text x="70" y="362" font-family="Microsoft YaHei, sans-serif" font-size="17" fill="#e0b4ae">这是运行时版本，不是补丁级别</text>
+  <text x="70" y="392" font-family="Microsoft YaHei, sans-serif" font-size="17" fill="#e0b4ae">看到数字新，就误以为"已经修好了"</text>
+  <text x="70" y="432" font-family="Microsoft YaHei, sans-serif" font-size="19" font-weight="bold" fill="#ff6b5b">结果：误判</text>
+
+  <!-- 右卡：正确口径 -->
+  <rect x="512" y="132" width="444" height="330" rx="10" fill="url(#greenCard)" stroke="#27ae60" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="554" cy="176" r="22" fill="#27ae60"/>
+  <text x="554" y="185" font-family="Arial, sans-serif" font-size="24" font-weight="bold" fill="#ffffff" text-anchor="middle">✓</text>
+  <text x="590" y="184" font-family="Microsoft YaHei, sans-serif" font-size="23" font-weight="bold" fill="#6ee7a8">正确口径</text>
+
+  <text x="538" y="238" font-family="Microsoft YaHei, sans-serif" font-size="17" fill="#c7d2e6">看文件版本 System.Web.dll</text>
+  <text x="538" y="306" font-family="Arial, sans-serif" font-size="62" font-weight="bold" fill="#4ade80">4.8.10011.0</text>
+  <line x1="538" y1="326" x2="930" y2="326" stroke="#ffffff" stroke-opacity="0.12"/>
+  <text x="538" y="362" font-family="Microsoft YaHei, sans-serif" font-size="17" fill="#a9d9bf">与官方修复基线做数值比对</text>
+  <text x="538" y="392" font-family="Microsoft YaHei, sans-serif" font-size="17" fill="#a9d9bf">达标才算真的修好，别停在"我以为"</text>
+  <text x="538" y="432" font-family="Microsoft YaHei, sans-serif" font-size="19" font-weight="bold" fill="#4ade80">结果：判定准确</text>
+
+  <!-- 结论条 -->
+  <rect x="44" y="488" width="912" height="52" rx="8" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.12"/>
+  <text x="500" y="521" font-family="Microsoft YaHei, sans-serif" font-size="20" font-weight="bold" fill="#ffffff" text-anchor="middle">注册表 Release 只用来判断大版本分支　·　补丁打没打，必须看文件版本</text>
+</svg>

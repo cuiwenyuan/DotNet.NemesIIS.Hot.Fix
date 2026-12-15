@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1440" viewBox="0 0 1080 1440">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stop-color="#0b1220"/><stop offset="55%" stop-color="#111a30"/><stop offset="100%" stop-color="#1a1228"/>
+</linearGradient>
+<radialGradient id="glowR" cx="85%" cy="8%" r="70%">
+  <stop offset="0%" stop-color="#e74c3c" stop-opacity="0.28"/><stop offset="100%" stop-color="#e74c3c" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="glowG" cx="15%" cy="92%" r="70%">
+  <stop offset="0%" stop-color="#27ae60" stop-opacity="0.20"/><stop offset="100%" stop-color="#27ae60" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="num" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#ff6b5b"/><stop offset="100%" stop-color="#c0392b"/>
+</linearGradient>
+<pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+  <path d="M36 0H0V36" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+</pattern>
+<filter id="sglow" x="-50%" y="-50%" width="200%" height="200%">
+  <feGaussianBlur stdDeviation="12" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+</defs>
+<rect width="1080" height="1440" fill="url(#bg)"/>
+<rect width="1080" height="1440" fill="url(#grid)"/>
+<rect width="1080" height="1440" fill="url(#glowR)"/>
+<rect x="0" y="0" width="9" height="1440" rx="0" fill="#e74c3c"/>
+<text x="76" y="86" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="bold" fill="#8fa3c4" text-anchor="start" letter-spacing="2">NemesIIS · CVE-2026-142748</text>
+<text x="1004" y="86" font-family="Arial, sans-serif" font-size="26" font-weight="bold" fill="#5c6d8a" text-anchor="end" letter-spacing="0">02 / 06</text>
+<rect x="76" y="110" width="928" height="2" rx="0" fill="#ffffff" fill-opacity="0.1"/>
+<rect x="76" y="164" width="8" height="52" rx="0" fill="#e74c3c"/>
+<text x="104" y="210" font-family="Microsoft YaHei, sans-serif" font-size="56" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">这是个什么漏洞？</text>
+<text x="104" y="266" font-family="Microsoft YaHei, sans-serif" font-size="32" font-weight="normal" fill="#8fa3c4" text-anchor="start" letter-spacing="0">藏在 ASP.NET 运行时编译管线里</text>
+<text x="76" y="350" font-family="Microsoft YaHei, sans-serif" font-size="34" font-weight="normal" fill="#c7d2e6" text-anchor="start" letter-spacing="0">官方定性：代码注入漏洞（CWE-94）</text>
+<rect x="76" y="430" width="928" height="172" rx="10" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-width="1"/>
+<rect x="76" y="430" width="96" height="172" rx="10" fill="#e74c3c" fill-opacity="0.9"/>
+<text x="124" y="538" font-family="Arial, sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="0">01</text>
+<text x="204" y="504" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">请求路径带特殊字符</text>
+<text x="204" y="560" font-family="Microsoft YaHei, sans-serif" font-size="28" font-weight="normal" fill="#8fa3c4" text-anchor="start" letter-spacing="0">编码引号、行分隔符（U+2028）等</text>
+<rect x="76" y="626" width="928" height="172" rx="10" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-width="1"/>
+<rect x="76" y="626" width="96" height="172" rx="10" fill="#e74c3c" fill-opacity="0.9"/>
+<text x="124" y="734" font-family="Arial, sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="0">02</text>
+<text x="204" y="700" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">冲出编译器指令边界</text>
+<text x="204" y="756" font-family="Microsoft YaHei, sans-serif" font-size="28" font-weight="normal" fill="#8fa3c4" text-anchor="start" letter-spacing="0">路径未充分转义，写进生成源码</text>
+<rect x="76" y="822" width="928" height="172" rx="10" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-width="1"/>
+<rect x="76" y="822" width="96" height="172" rx="10" fill="#e74c3c" fill-opacity="0.9"/>
+<text x="124" y="930" font-family="Arial, sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="0">03</text>
+<text x="204" y="896" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">恶意代码被注入源码</text>
+<text x="204" y="952" font-family="Microsoft YaHei, sans-serif" font-size="28" font-weight="normal" fill="#8fa3c4" text-anchor="start" letter-spacing="0">攻击者可控内容混入 .aspx 编译</text>
+<rect x="76" y="1018" width="928" height="172" rx="10" fill="#ffffff" fill-opacity="0.045" stroke="#ffffff" stroke-width="1"/>
+<rect x="76" y="1018" width="96" height="172" rx="10" fill="#e74c3c" fill-opacity="0.9"/>
+<text x="124" y="1126" font-family="Arial, sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="0">04</text>
+<text x="204" y="1092" font-family="Microsoft YaHei, sans-serif" font-size="40" font-weight="bold" fill="#ffffff" text-anchor="start" letter-spacing="0">服务器编译并执行</text>
+<text x="204" y="1148" font-family="Microsoft YaHei, sans-serif" font-size="28" font-weight="normal" fill="#8fa3c4" text-anchor="start" letter-spacing="0">以 Web 进程权限执行任意代码</text>
+<rect x="76" y="1322" width="928" height="2" rx="0" fill="#ffffff" fill-opacity="0.1"/>
+<text x="76" y="1366" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="normal" fill="#5c6d8a" text-anchor="start" letter-spacing="0">漏洞成因 · 一个请求即可触发</text>
+<text x="76" y="1398" font-family="Microsoft YaHei, sans-serif" font-size="19" font-weight="normal" fill="#475975" text-anchor="start" letter-spacing="0">数据来源：微软官方通告及多家安全厂商风险通告 · 仅用于授权范围内的安全加固</text>
+</svg>
