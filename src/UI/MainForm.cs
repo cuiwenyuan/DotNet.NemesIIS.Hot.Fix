@@ -176,6 +176,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             {
                 Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, BorderStyle = BorderStyle.None,
                 BackColor = Color.White, Font = new Font(L.FontName, 10f),
+                ScrollBars = ScrollBars.Vertical,
                 Text = L.Get("ui.welcome.text")
             };
             var next = new Button { Text = L.Get("ui.button.start"), Dock = DockStyle.Bottom, Height = 40, Font = new Font(L.FontName, 10f, FontStyle.Bold) };
