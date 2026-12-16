@@ -55,6 +55,16 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             ProcessRunResult run = _runner.Run(fileName, arguments, elevate);
             result.ExitCode = run.ExitCode;
 
+            // 用户取消 UAC（1223）：必须先于 !run.Started 判断。
+            // 真实场景中 Win32Exception 在 Start 阶段抛出，run.Started 为 false，
+            // 原实现先判 Started 导致该分支不可达，用户永远看到"无法启动安装进程"。
+            if (run.ExitCode == 1223)
+            {
+                result.Success = false;
+                result.Message = L.Get("install.uacCancel");
+                return result;
+            }
+
             if (!run.Started)
             {
                 result.Success = false;
@@ -62,10 +72,13 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 return result;
             }
 
-            if (run.ExitCode == 1223)
+            // 2359302 (0x240002) = wusa "该更新已安装"：离线重复导入已安装包时的常见返回，
+            // 原实现误报为安装失败；按成功处理且无需重启。
+            if (run.ExitCode == 2359302)
             {
-                result.Success = false;
-                result.Message = L.Get("install.uacCancel");
+                result.Success = true;
+                result.RestartRequired = false;
+                result.Message = L.Get("install.already");
                 return result;
             }
 
