@@ -122,10 +122,10 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("ui.principles.body",
                 "① 优先用 Windows Update 并更新到最新——把所有补丁打齐。\r\n" +
                 "② IIS 中不再使用的 .NET 2/3.5：从 IIS 移除，而不是打补丁。\r\n" +
-                "③ 官方已停止更新支持的系统：只能升级 OS，WAF 只是临时缓解。",
+                "③ 官方已停止更新支持的系统：根治只能升级 OS；升级前 CLR 4.0 的 ASP.NET 应用可用 web.config（targetFramework≥4.6.2）临时缓解，对 .NET 3.5 无效，详见说明页。",
                 "① Prefer Windows Update and update to the latest — apply ALL patches.\r\n" +
                 "② Unused .NET 2/3.5 in IIS: remove it from IIS instead of patching.\r\n" +
-                "③ OS with no more Microsoft updates: upgrade the OS; WAF is only temporary.");
+                "③ OS with no more Microsoft updates: upgrade the OS to fix it for good; until then CLR 4.0 ASP.NET apps may use a temporary web.config (targetFramework>=4.6.2) mitigation — ineffective for .NET 3.5, see Overview.");
             Add("ui.plan.col.branch", "分支", "Branch");
             Add("ui.plan.col.current", "当前版本", "Current");
             Add("ui.plan.col.required", "目标基线", "Target Baseline");
@@ -167,7 +167,8 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "────────────────────────────────────────────────────\r\n" +
                 "① 优先用 Windows Update 并更新到最新——把所有补丁打齐。\r\n" +
                 "② IIS 中不再使用的 .NET 2/3.5：从 IIS 移除，而不是打补丁。\r\n" +
-                "③ 官方已停止更新支持的系统：只能升级 OS，WAF 只是临时缓解。\r\n\r\n" +
+                "③ 官方已停止更新支持的系统：根治只能升级 OS。\r\n" +
+                "补充：暂时无法打补丁或 OS 已停服时，CLR 4.0 的 ASP.NET 应用可在 web.config 设 targetFramework≥4.6.2 临时缓解；这只是缓解而非补丁，对 .NET 3.5 无效，改前先灰度验证。详见 docs/web-config-mitigation.zh-CN.md。\r\n\r\n" +
                 "使用建议\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "· 检测本身不需要管理员权限；只有安装补丁时才会请求 UAC 提权。\r\n" +
@@ -194,7 +195,8 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "────────────────────────────────────────────────────\r\n" +
                 "① Prefer Windows Update and update to the latest — apply ALL patches.\r\n" +
                 "② Unused .NET 2/3.5 in IIS: remove it from IIS instead of patching.\r\n" +
-                "③ OS with no more Microsoft updates: upgrade the OS; WAF is only temporary.\r\n\r\n" +
+                "③ OS with no more Microsoft updates: upgrade the OS to fix it for good.\r\n" +
+                "Supplement: when patching is not possible right now or the OS is out of support, CLR 4.0 ASP.NET apps can set targetFramework>=4.6.2 in web.config as a temporary mitigation. It is a mitigation, NOT a patch, does not work for .NET 3.5, and must be tested in staging first. See docs/web-config-mitigation.md.\r\n\r\n" +
                 "Recommendations\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "· Scanning needs no administrator rights; elevation is requested only when installing an update.\r\n" +

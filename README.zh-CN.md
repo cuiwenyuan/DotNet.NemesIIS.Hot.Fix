@@ -20,6 +20,8 @@
 
 > 这三条原则同样显示在工具的「说明」页和「修复方案」页，确保在决策时一目了然。
 
+**补充：web.config 临时缓解。** 当机器暂时无法打补丁、或运行的是已停止支持的 OS 时，运行在 **CLR 4.0** 应用池中的 ASP.NET 应用可在 `web.config` 中设置 `<httpRuntime targetFramework="4.6.2" />`（或更高，但不超过已装版本）来关闭旧版路径处理，从而降低暴露面。这**只是临时缓解，绝不能替代补丁**；**对 .NET 3.5 / CLR 2.0 完全无效**；且必须先灰度测试。完整步骤见：[用 Web.Config 临时缓解 NemesIIS](docs/web-config-mitigation.zh-CN.md)。
+
 ## 正确的检测口径（本工具的核心）
 
 判定是否已修复**必须看文件版本**，而不是注册表的 `Version` 字符串（后者是运行时版本，会误判——实测有机器注册表显示 `4.8.10008`，文件版本却是 `4.8.10011.0`）。
@@ -213,7 +215,7 @@ src/
 
 - **版本号格式**：`主版本.次版本.年份.MMDD`（与 NewLife.Core / Wangcaisoft.DotNet.Util 同款日期式方案），例如 `1.0.2026.1213`。版本在构建时按 UTC 日期自动生成，写入 exe 的 `AssemblyVersion` / `FileVersion` / `InformationalVersion`；`InformationalVersion` 还会带上 git commit hash。
 - **程序图标**：WinForms 图标取自 [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) 的 NuGet 包图标（`logo.128.png`），已转换为多尺寸 `.ico`（16/32/48/64/128）并嵌入单个 exe——构建与运行时仍为**零第三方 NuGet 依赖**。
-- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + 双语 README + `LICENSE` + 双语截图 `docs/screenshots/` + .NET 3.5 移除指南 + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
+- **自动发布**：推送 `v*` 标签（如 `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`）会触发 `.github/workflows/release.yml`：在 Windows runner 上构建→跑自测→把 zip（单 exe + 双语 README + `LICENSE` + 双语截图 `docs/screenshots/` + .NET 3.5 移除指南与 web.config 缓解指南 + SHA256）发布到 **GitHub Releases**。tag 中的版本号会注入 exe，确保 Release 名称与二进制版本一致。
 - 本地 `publish/` 目录不再入库，正式二进制只从 GitHub Releases 获取。
 
 ```bash

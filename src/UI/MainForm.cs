@@ -239,7 +239,8 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             var page = new TabPage(L.Get("ui.tab.plan"));
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(12) };
             // 顶部醒目原则框，随后是方案说明、方案列表与操作按钮。
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
+            // 高度需容纳第③条补充的 web.config 说明（中英均可能折行），避免裁切。
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));

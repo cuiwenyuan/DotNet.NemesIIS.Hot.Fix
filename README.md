@@ -20,6 +20,8 @@ Before applying any fix, follow these three rules in order:
 
 > These three principles are also shown on the tool's **Overview** and **Fix plan** tabs, so they are visible at the point of decision.
 
+**Supplement — web.config temporary mitigation.** When a machine cannot be patched right away, or runs an out-of-support OS, ASP.NET applications in a **CLR 4.0** pool can reduce exposure by setting `<httpRuntime targetFramework="4.6.2" />` (or higher, up to the installed framework) in `web.config`, which turns off legacy path handling. This is a **temporary mitigation, never a patch**, it **does not work for .NET 3.5 / CLR 2.0**, and it must be tested in staging first. Full details: [Temporarily mitigating NemesIIS with Web.Config](docs/web-config-mitigation.md).
+
 ## The correct detection criterion (the core of this tool)
 
 Determining whether a system is patched **must be based on the file version**, not the registry `Version` string (the latter is a runtime version and can mislead — we observed a machine whose registry showed `4.8.10008` while the file version was `4.8.10011.0`).
@@ -213,7 +215,7 @@ src/
 
 - **Version format**: `MAJOR.MINOR.YEAR.MMDD` (same date-based scheme as NewLife.Core / Wangcaisoft.DotNet.Util), e.g. `1.0.2026.1213`. The version is generated at build time from the UTC date and written into the exe's `AssemblyVersion` / `FileVersion` / `InformationalVersion`; `InformationalVersion` also carries the git commit hash.
 - **App icon**: the WinForms icon is the [Wangcaisoft.DotNet.Util](https://www.nuget.org/packages/Wangcaisoft.DotNet.Util) NuGet package icon (`logo.128.png`), converted to a multi-size `.ico` (16/32/48/64/128) and embedded into the single exe — still **zero third-party NuGet dependencies** at build and runtime.
-- **Automatic release**: pushing a `v*` tag (e.g. `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`) triggers `.github/workflows/release.yml`, which builds on a Windows runner, runs the self-tests, and publishes a zip (single exe + both READMEs + `LICENSE` + bilingual screenshots in `docs/screenshots/` + the .NET 3.5 removal guide + SHA256) to **GitHub Releases**. The tag's version is injected into the exe so the Release name and the binary version always match.
+- **Automatic release**: pushing a `v*` tag (e.g. `git tag v1.0.2026.1213 && git push origin v1.0.2026.1213`) triggers `.github/workflows/release.yml`, which builds on a Windows runner, runs the self-tests, and publishes a zip (single exe + both READMEs + `LICENSE` + bilingual screenshots in `docs/screenshots/` + the .NET 3.5 removal guide and web.config mitigation guide + SHA256) to **GitHub Releases**. The tag's version is injected into the exe so the Release name and the binary version always match.
 - The local `publish/` directory is no longer committed — official binaries come only from GitHub Releases.
 
 ```bash
