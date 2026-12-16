@@ -44,6 +44,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
         private PatchPlan _selectedPlan;
         private readonly List<string> _logLines = new List<string>();
         private bool _rebuilding;
+        private bool _scanning;
 
         public MainForm()
         {
@@ -489,8 +490,16 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 int tabIndex = _tabs == null ? 0 : _tabs.SelectedIndex;
                 PatchPlan selected = _selectedPlan;
                 string logs = _logLines.Count == 0 ? string.Empty : string.Join("\r\n", _logLines.ToArray()) + "\r\n";
+                // B9：补丁包路径/URL 也随语言切换保留（旧控件即将被 Dispose，先取文本）。
+                // 下方 BuildPlansUi 恢复选中项时 OnComboPlanChanged 会清空新输入框，所以最后统一回填。
+                string packagePath = _txtPackagePath == null ? string.Empty : _txtPackagePath.Text;
 
+                // 原实现 Controls.Clear() 不 Dispose 旧控件，每次切换语言泄漏整棵控件树
+                // （GDI 句柄 + 事件订阅）直至 GC；先摘下再显式 Dispose（Dispose 会级联子控件）。
+                var oldControls = new List<Control>();
+                foreach (Control c in Controls) oldControls.Add(c);
                 Controls.Clear();
+                foreach (Control c in oldControls) c.Dispose();
                 InitializeLayout();
                 _cmbLanguage.SelectedIndex = L.Language == AppLanguage.English ? 1 : 0;
                 _txtLog.Text = logs;
@@ -527,6 +536,9 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 UpdateSourceVisibility();
                 if (_tabs.TabCount > 0 && tabIndex >= 0 && tabIndex < _tabs.TabCount)
                     _tabs.SelectedIndex = tabIndex;
+                // B9：最后回填，避免被 OnComboPlanChanged 的清空逻辑覆盖
+                if (_txtPackagePath != null && packagePath.Length > 0)
+                    _txtPackagePath.Text = packagePath;
             }
             finally
             {
@@ -541,23 +553,55 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             _lblPrivilege.ForeColor = admin ? Color.FromArgb(16, 124, 16) : Color.FromArgb(190, 120, 0);
         }
 
+        /// <summary>
+        /// 执行检测。检测全程在后台线程运行（ServiceController/注册表/文件版本查询可能耗时数秒），
+        /// 原实现在 UI 线程同步执行导致整个窗体冻结；完成/失败通过 RunWorkerCompleted 回到 UI 线程渲染。
+        /// </summary>
         private void DoScan()
         {
-            try
+            if (_scanning) return;
+            _scanning = true;
+            SetScanButtonsEnabled(false);
+            _statusLabel.Text = L.Get("ui.status.scanning");
+
+            var worker = new BackgroundWorker();
+            ScanSnapshot snap = null;
+            Exception error = null;
+            worker.DoWork += (s, e) =>
             {
-                _statusLabel.Text = L.Get("ui.status.scanning");
-                var service = new ScanService(_osReader, _netFxReader, _files, _iis);
-                _snapshot = service.Scan();
+                try
+                {
+                    snap = new ScanService(_osReader, _netFxReader, _files, _iis).Scan();
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+            };
+            worker.RunWorkerCompleted += (s, e) =>
+            {
+                _scanning = false;
+                SetScanButtonsEnabled(true);
+                if (error != null)
+                {
+                    _statusLabel.Text = L.Get("ui.status.failed");
+                    AppendLog(L.Get("msg.scanFailed") + error.Message, LogLevel.Error);
+                    MessageBox.Show(L.Get("msg.scanFailed") + error.Message, L.Get("msg.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+                _snapshot = snap;
                 RenderScan(_snapshot);
                 _statusLabel.Text = L.Get("ui.status.scanned") + DateTime.Now.ToString("HH:mm:ss");
                 AppendLog(L.Get("msg.scanDoneLog") + (_snapshot.HasVulnerability ? L.Get("msg.foundVulnerable") : L.Get("msg.noVulnerable")), _snapshot.HasVulnerability ? LogLevel.Warning : LogLevel.Success);
-            }
-            catch (Exception ex)
-            {
-                _statusLabel.Text = L.Get("ui.status.failed");
-                AppendLog(L.Get("msg.scanFailed") + ex.Message, LogLevel.Error);
-                MessageBox.Show(L.Get("msg.scanFailed") + ex.Message, L.Get("msg.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            };
+            worker.RunWorkerAsync();
+        }
+
+        private void SetScanButtonsEnabled(bool enabled)
+        {
+            // 语言切换重建控件后按钮是新实例，按当前字段判空取用
+            if (_btnScan != null) _btnScan.Enabled = enabled;
+            if (_btnRescan != null) _btnRescan.Enabled = enabled;
         }
 
         private void RenderScan(ScanSnapshot snap)
@@ -617,7 +661,9 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
 
         private void BuildPlansUi()
         {
-            if (_snapshot == null) DoScan();
+            // DoScan 已改为异步：快照未生成前此方法不会到达（按钮仅在 RenderScan 后启用），
+            // 直接返回避免基于 null 快照静默生成空方案列表。
+            if (_snapshot == null) return;
             _plans = FixPlanBuilder.Build(_snapshot);
             _planList.Items.Clear();
             _cmbBranch.Items.Clear();
@@ -768,15 +814,11 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             {
                 if (mode == 0)
                 {
-                    // WUA 一键安装：无需补丁包，由 Windows Update 自动匹配架构与下载
+                    // WUA 一键安装：无需补丁包，由 Windows Update 自动匹配架构与下载。
+                    // 搜索与安装合并为一次调用：Install 内部自带相同 WQL 搜索并汇报命中信息，
+                    // 不再先单独执行 Search（重复全量搜索会把 WUA 路径耗时翻倍）。
                     bw.ReportProgress(10, L.Get("progress.wuaSearch") + plan.KbNumber + " ...");
                     var wua = new WuaInstaller();
-                    var search = wua.Search(plan.KbNumber);
-                    if (!string.IsNullOrEmpty(search.Error))
-                        AppendLog(L.Get("msg.wuaSearchHint") + search.Error, LogLevel.Warning);
-                    AppendLog(L.Get("msg.wuaFound") + search.FoundCount + L.Get("msg.wuaFoundSuffix") +
-                              (search.FirstTitle != null ? "：" + search.FirstTitle : ""), LogLevel.Info);
-                    bw.ReportProgress(40, L.Get("progress.wuaInstall"));
                     var install = wua.Install(plan.KbNumber, new DelegateProgress<string>(msg => AppendLog(msg, LogLevel.Info)));
                     AppendLog(install.Message, install.Success ? LogLevel.Success : LogLevel.Error);
                     if (install.RestartRequired)
