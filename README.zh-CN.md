@@ -20,7 +20,7 @@
 
 > 这三条原则同样显示在工具的「说明」页和「修复方案」页，确保在决策时一目了然。
 
-**补充：web.config 临时缓解。** 当机器暂时无法打补丁、或运行的是已停止支持的 OS 时，运行在 **CLR 4.0** 应用池中的 ASP.NET 应用可在 `web.config` 中设置 `<httpRuntime targetFramework="4.6.2" />`（或更高，但不超过已装版本）来关闭旧版路径处理，从而降低暴露面。这**只是临时缓解，绝不能替代补丁**；**对 .NET 3.5 / CLR 2.0 完全无效**；且必须先灰度测试。完整步骤见：[用 Web.Config 临时缓解 NemesIIS](docs/web-config-mitigation.zh-CN.md)。
+**补充：web.config 临时缓解。** 当机器暂时无法打补丁、或运行的是已停止支持的 OS 时，运行在 **CLR 4.0** 应用池中的 ASP.NET 应用可在 `web.config` 中设置 `<httpRuntime targetFramework="4.6.2" />`（或更高，但不超过已装版本）来关闭旧版路径处理，从而降低暴露面。这**只是临时缓解，绝不能替代补丁**；**对 .NET 3.5 / CLR 2.0 完全无效**；且必须先灰度测试。完整步骤见：[用 Web.Config 临时缓解 NemesIIS](docs/web-config-mitigation.zh-CN.md)。在已停服 OS 上点击"一键修复"时，工具会**按分支列出对应的临时缓解措施**（3.5 给 `urlLinePragmas` 与移除指引；4.x 给 `targetFramework` 开关），并询问是否打开缓解指南——无官方补丁不等于无路可走（Issue #1）。
 
 ## 正确的检测口径（本工具的核心）
 
@@ -185,7 +185,7 @@ dotnet build DotNet.NemesIIS.Hot.Fix.sln -c Release
 
 ```bash
 cd src/Tests/bin/Release/net462
-DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 103 项单元/逻辑测试，全部 PASS
+DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 107 项单元/逻辑测试，全部 PASS
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke           # 真机只读冒烟（中文报告）
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke --lang=en # 真机只读冒烟（英文报告）
 ```

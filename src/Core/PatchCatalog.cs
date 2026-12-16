@@ -121,14 +121,18 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             plan.Note = string.Empty;
 
             // 已停止支持的 OS：微软 2026-12-08 矩阵不提供对应更新。
-            // 绝不能借用其它 OS 的 KB（会导致 WUA 搜不到、离线包装不上），明确提示升级。
+            // 绝不能借用其它 OS 的 KB（会导致 WUA 搜不到、离线包装不上），明确提示升级，
+            // 并按分支给出临时缓解措施（Issue #1：无补丁 ≠ 无路可走）。
             if (IsOutOfSupport(profile))
             {
                 plan.KbNumber = null;
                 plan.CatalogSearchUrl = null;
                 plan.SuggestedFileName = null;
                 plan.RequiresRestart = false;
-                plan.Note = L.Get("patch.note.unsupported");
+                plan.Note = L.Get("patch.note.unsupported") + "\r\n" +
+                    (branch == FrameworkBranch.Net35
+                        ? L.Get("patch.note.unsupported35")
+                        : L.Get("patch.note.unsupported4x"));
                 return plan;
             }
 
