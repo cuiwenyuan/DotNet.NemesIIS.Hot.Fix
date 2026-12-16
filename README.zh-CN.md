@@ -130,7 +130,7 @@
    - ③ 离线导入本地包 → 校验签名 → 静默安装（适用于禁网服务器）。
 4. **权限模型**：检测免提权；仅安装时按需 UAC 提权。
 5. **复验报告**：一键重新检测并导出文本报告。
-6. **中英双语**：同一个 EXE 内置两套字符串表，界面右下角可随时切换；默认按系统 UI 区域自动选择。也可用命令行强制：`DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh`（大小写不敏感，参数可任意顺序）。切换语言不会丢失日志、扫描结果与当前步骤。`--demo` 参数以内置示例数据启动（模拟主机 WEB-SRV-01 / Windows Server 2022，.NET 4.8 与 3.5 均判定受影响）：加载后自动扫描并禁用全部修复动作，适合截图与文档演示。`--tab=N` 与 `--shot=路径` 为配套演示辅助参数（直落指定页 / 自绘保存整窗位图，见 `.workbuddy/capture-screens.ps1`）。
+6. **中英双语**：同一个 EXE 内置两套字符串表，界面右下角可随时切换；默认按系统 UI 区域自动选择。也可用命令行强制：`DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh`（大小写不敏感，参数可任意顺序）。切换语言不会丢失日志、扫描结果与当前步骤。`--demo` 参数以内置示例数据启动（模拟主机 WEB-SRV-01 / Windows Server 2022，.NET 4.8 与 3.5 均判定受影响）：加载后自动扫描并禁用全部修复动作，适合截图与文档演示。`--tab=N` 与 `--shot=路径` 为配套演示辅助参数（直落指定页 / 自绘保存整窗位图，见 `.workbuddy/capture-screens.ps1`）；两者仅在与 `--demo` 同时使用时生效，单独使用会被静默忽略。
 7. **关于页**：第 6 个标签页介绍本程序、显示程序集版本，并提供本工具与 Wangcaisoft.DotNet.Util 的 GitHub 仓库、NuGet 包、微软 CVE/公告等可点击链接。窗口图标取自 Wangcaisoft.DotNet.Util 的 NuGet 图标，已嵌入单个 exe。
 
 ## 界面截图
@@ -185,7 +185,7 @@ dotnet build DotNet.NemesIIS.Hot.Fix.sln -c Release
 
 ```bash
 cd src/Tests/bin/Release/net462
-DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 107 项单元/逻辑测试，全部 PASS
+DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 108 项单元/逻辑测试，全部 PASS
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke           # 真机只读冒烟（中文报告）
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke --lang=en # 真机只读冒烟（英文报告）
 ```

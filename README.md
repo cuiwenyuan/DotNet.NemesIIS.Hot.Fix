@@ -130,7 +130,7 @@ One-click fix goes through Windows Update Agent (WUA) and depends on the machine
    - ③ Offline import of a local package → verify signature → silent install (for network-isolated servers).
 4. **Privilege model**: detection needs no elevation; UAC elevation only when installing.
 5. **Re-verification report**: one-click re-scan and export a text report.
-6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh` (case-insensitive, arguments may appear in any order). Switching languages does not lose logs, scan results, or the current step. A `--demo` flag launches the tool with a built-in sample dataset (simulated host WEB-SRV-01 / Windows Server 2022, both .NET 4.8 and 3.5 flagged vulnerable): it auto-scans on load and disables all fix actions — useful for screenshots and documentation. `--tab=N` and `--shot=path` are extra demo helpers that jump to tab N and save a window bitmap (see `.workbuddy/capture-screens.ps1`).
+6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh` (case-insensitive, arguments may appear in any order). Switching languages does not lose logs, scan results, or the current step. A `--demo` flag launches the tool with a built-in sample dataset (simulated host WEB-SRV-01 / Windows Server 2022, both .NET 4.8 and 3.5 flagged vulnerable): it auto-scans on load and disables all fix actions — useful for screenshots and documentation. `--tab=N` and `--shot=path` are extra demo helpers that jump to tab N and save a window bitmap (see `.workbuddy/capture-screens.ps1`); they take effect only together with `--demo` and are silently ignored otherwise.
 7. **About tab**: a 6th tab describing the tool, showing the assembly version, and linking to the GitHub repos (this tool and Wangcaisoft.DotNet.Util), the NuGet packages, and the Microsoft CVE/advisory pages. The window icon is the Wangcaisoft.DotNet.Util NuGet icon, embedded into the single exe.
 
 ## Screenshots
@@ -185,7 +185,7 @@ Expected: **0 Warning / 0 Error**. Outputs:
 
 ```bash
 cd src/Tests/bin/Release/net462
-DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 107 unit/logic tests, all PASS
+DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 108 unit/logic tests, all PASS
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke           # read-only real-machine smoke test (Chinese report)
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke --lang=en # read-only real-machine smoke test (English report)
 ```
