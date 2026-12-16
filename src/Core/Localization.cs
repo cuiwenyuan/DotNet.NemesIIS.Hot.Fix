@@ -279,10 +279,6 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("msg.reverifyAsk", "修复流程已结束，是否立即重新检测以复验？", "The fix workflow finished. Rescan now to verify?");
             Add("dlg.reverify", "复验", "Verification");
             Add("progress.wuaSearch", "正在通过 Windows Update 搜索 KB", "Searching Windows Update for KB");
-            Add("msg.wuaSearchHint", "WUA 搜索提示: ", "WUA search note: ");
-            Add("msg.wuaFound", "WUA 找到 ", "WUA found ");
-            Add("msg.wuaFoundSuffix", " 个匹配更新", " matching updates");
-            Add("progress.wuaInstall", "正在下载并安装更新...", "Downloading and installing the update...");
             Add("msg.restartNeeded", "注意：需要重启服务器（或至少重启 IIS）后修复才会生效。", "Note: restart the server (or at least IIS) for the fix to take effect.");
             Add("progress.done", "完成", "Done");
             Add("progress.acquire", "正在获取补丁包...", "Acquiring the update package...");
@@ -321,6 +317,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("report.verdict", "      判定: ", "      Verdict: ");
             Add("report.section.conclusion", "【总体结论】", "[Overall Conclusion]");
             Add("report.vulnerable", "  检测到受漏洞影响的 .NET Framework 分支，请尽快安装对应安全更新并重启。", "  Affected .NET Framework branches detected. Install the matching security updates and restart as soon as possible.");
+            Add("report.unknownBranches", "  存在无法判定的分支（见上方“无法判定”项），不能确认安全，请人工核对后重新检测。", "  Some branches could not be determined (see the Unknown verdicts above); safety is NOT confirmed. Verify manually and rescan.");
             Add("report.safe", "  未检测到受漏洞影响的分支。", "  No affected branch detected.");
             Add("report.note", "说明：以 System.Web.dll / mscorwks.dll 文件版本为判定依据，注册表 Version 仅作参考。", "Note: the file version of System.Web.dll / mscorwks.dll is the basis for judgment; the registry Version value is informational only.");
             Add("risk.safe", "安全", "Patched");
@@ -336,7 +333,6 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("os.server.17763", "Server 构建号 17763 段", "Server build 17763 range");
             Add("os.server.14393", "Server 构建号 14393 段", "Server build 14393 range");
             Add("os.server.unknown", "无法识别的 Server 构建号 ", "Unrecognized Server build ");
-            Add("os.ge28000", "构建号 >= 28000（26H1/26H2 段）", "Build >= 28000 (26H1/26H2 range)");
             Add("os.dv24H2", " 判定为 24H2/25H2（与 Server 2025 共用阈值）", " resolved as 24H2/25H2 (shares threshold with Server 2025)");
             Add("os.dv23H2", " 判定为 23H2（官方本次更新未覆盖）", " resolved as 23H2 (not covered by this update)");
             Add("os.build11", "构建号判定为 Windows 11", "build indicates Windows 11");
@@ -409,6 +405,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("install.startFail", "无法启动安装进程: ", "Could not start the installer process: ");
             Add("install.uacCancel", "用户取消了管理员授权（UAC），未安装。", "The user cancelled administrator authorization (UAC); nothing was installed.");
             Add("install.success", "更新安装成功。", "Update installed successfully.");
+            Add("install.already", "该更新已安装，无需重复安装。", "The update is already installed; no need to install it again.");
             Add("install.restart", "更新安装成功，但需要重启才能使修复生效。", "Update installed successfully; a restart is required for the fix to take effect.");
             Add("install.fail", "安装失败，退出码 {0}。{1}", "Installation failed, exit code {0}. {1}");
 

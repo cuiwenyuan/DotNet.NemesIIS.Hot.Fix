@@ -643,6 +643,32 @@ namespace DotNet.NemesIIS.Hot.Fix.Tests
                 foreach (string key in L.AllKeys)
                     False(HasHan(L.Peek(key, AppLanguage.English)));
             });
+            Run("历史上被误删过的关键键均存在且可解析", () =>
+            {
+                // 中英一致性测试只能覆盖"已定义"的键，防不住"代码在用但表里缺失"的回归
+                // （os.conservative26H2 曾因此漏网，运行时输出 !!key!!）。这里钉住易被
+                // 本地化表编辑波及的关键键，任何缺失/损坏都会以 !! 前缀暴露。
+                string[] criticalKeys =
+                {
+                    "os.conservative26H2", "os.dv24H2", "os.dv23H2", "os.dv26H1", "os.dv26H2",
+                    "os.server.ge26100", "os.server.unknown", "os.modernFallback",
+                    "report.unknownBranches", "report.vulnerable", "report.safe",
+                    "install.already", "install.uacCancel", "install.fail",
+                    "fw.vulnerable", "fw.safe", "fw.fileReadFail",
+                    "progress.wuaSearch", "wua.found", "wua.foundTail"
+                };
+                AppLanguage old = L.Language;
+                foreach (string key in criticalKeys)
+                {
+                    L.Language = AppLanguage.Chinese;
+                    string zh = L.Get(key);
+                    False(zh.StartsWith("!!", StringComparison.Ordinal), key);
+                    L.Language = AppLanguage.English;
+                    string en = L.Get(key);
+                    False(en.StartsWith("!!", StringComparison.Ordinal), key);
+                }
+                L.Language = old;
+            });
             Run("英文模式下核心判定输出不含中文", () =>
             {
                 AppLanguage old = L.Language;
