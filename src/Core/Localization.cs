@@ -105,6 +105,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("ui.tab.report", "5 · 复验报告", "5 · Verification Report");
             Add("ui.tab.about", "6 · 关于", "6 · About");
             Add("ui.ready.log", "工具已就绪。点击【开始检测】评估本机 CVE-2026-142748 漏洞情况。", "Tool is ready. Click Start Scan to assess this machine for CVE-2026-142748.");
+            Add("ui.demo.log", "【演示模式】本页数据为内置示例（模拟主机 WEB-SRV-01 / Windows Server 2022），非本机真实检测结果；修复动作已禁用。", "[Demo mode] All data on these pages is built-in sample data (simulated host WEB-SRV-01 / Windows Server 2022), NOT a real scan of this machine; fix actions are disabled.");
             Add("ui.privilege.admin", "● 当前：管理员权限", "● Current: Administrator");
             Add("ui.privilege.user", "○ 当前：普通权限（安装时将请求提权）", "○ Current: Standard user (elevation will be requested on install)");
             Add("ui.notScanned", "尚未检测", "Not scanned yet");
@@ -234,6 +235,8 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
 
             // ---------- UI 消息与对话框 ----------
             Add("msg.selectPlan", "请先选择一个修复方案。", "Please select a fix plan first.");
+            Add("msg.demoTitle", "演示模式", "Demo mode");
+            Add("msg.demoFixBlocked", "当前为演示模式（--demo）：页面数据为内置示例，非本机真实状态，已禁用下载/安装等修复动作。\r\n\r\n对本机执行修复请去掉 --demo 参数后重新启动工具。", "Demo mode (--demo) is active: page data is built-in sample data, not the real state of this machine. Download/install actions are disabled.\r\n\r\nTo fix this machine, restart the tool without --demo.");
             Add("msg.scanDoneLog", "检测完成：", "Scan complete: ");
             Add("msg.foundVulnerable", "发现受影响的 .NET 分支", "Affected .NET branches found");
             Add("msg.noVulnerable", "未发现受影响分支", "No affected branch found");

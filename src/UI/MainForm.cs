@@ -45,23 +45,79 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
         private readonly List<string> _logLines = new List<string>();
         private bool _rebuilding;
         private bool _scanning;
+        private readonly bool _demo;
 
         public MainForm()
+            : this(null, null, null, null, null, null, false)
         {
-            _osReader = new WindowsOsRegistryReader();
-            _netFxReader = new WindowsNetFxRegistryReader();
-            _files = new WindowsFileInspector();
-            _iis = new WindowsIisInspector();
-            _runner = new SystemProcessRunner();
-            _downloader = new HttpDownloader();
+        }
+
+        /// <summary>
+        /// 依赖注入构造：--demo 演示模式传入假数据源与机器名覆盖；参数为 null 时使用真实系统读取器。
+        /// 演示模式下修复动作被禁用，扫描结果非本机真实数据（仅供 README 截图/文档演示）。
+        /// </summary>
+        internal MainForm(IOsRegistryReader osReader, INetFxRegistryReader netFxReader, IFileInspector files,
+                          IIisInspector iis, IProcessRunner runner, IDownloader downloader, bool demoMode,
+                          int initialTab = -1, string demoShotPath = null)
+        {
+            _demo = demoMode;
+            _osReader = osReader ?? new WindowsOsRegistryReader();
+            _netFxReader = netFxReader ?? new WindowsNetFxRegistryReader();
+            _files = files ?? new WindowsFileInspector();
+            _iis = iis ?? new WindowsIisInspector();
+            _runner = runner ?? new SystemProcessRunner();
+            _downloader = downloader ?? new HttpDownloader();
 
             InitializeLayout();
             RefreshPrivilegeLabel();
             AppendLog(L.Get("ui.ready.log"), LogLevel.Info);
+            if (_demo) AppendLog(L.Get("ui.demo.log"), LogLevel.Warning);
+
+            // 演示模式（截图/文档用）：加载后自动执行扫描，无需人工点击；
+            // 指定 --shot=路径 时，渲染完成后自绘整窗位图保存为 PNG 并退出
+            // （DrawToBitmap 不依赖屏幕坐标，不受提权/DPI 缩放影响，截图脚本无需 UI 自动化）。
+            if (_demo)
+            {
+                Load += (s, e) => BeginInvoke(new Action(DoScan));
+                if (initialTab >= 0 && initialTab < _tabs.TabCount) _tabs.SelectedIndex = initialTab;
+                if (!string.IsNullOrEmpty(demoShotPath))
+                {
+                    var shotTimer = new System.Windows.Forms.Timer { Interval = 2000 };
+                    shotTimer.Tick += (s, e) =>
+                    {
+                        shotTimer.Stop();
+                        CaptureDemoShot(demoShotPath);
+                    };
+                    shotTimer.Start();
+                }
+            }
 
             // 标题栏/任务栏图标：ApplicationIcon 只设置 exe 文件图标，
             // 窗口 Icon 必须显式设置，否则显示 .NET 默认四色图标。
             SetWindowIcon();
+        }
+
+        /// <summary>演示模式截图：DrawToBitmap 自绘整窗位图后保存并退出。</summary>
+        private void CaptureDemoShot(string path)
+        {
+            try
+            {
+                string dir = System.IO.Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
+                using (var bmp = new Bitmap(Width, Height))
+                {
+                    DrawToBitmap(bmp, new Rectangle(0, 0, Width, Height));
+                    bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+                }
+            }
+            catch (Exception)
+            {
+                // 截图失败不阻塞演示流程；脚本侧以产物文件是否存在判断成败。
+            }
+            finally
+            {
+                Close();
+            }
         }
 
         /// <summary>从嵌入资源加载 Util 图标作为窗口图标（单文件，无外部依赖）。</summary>
@@ -279,9 +335,11 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             root.Controls.Add(_planList, 0, 2);
 
             var bottom = new Panel { Dock = DockStyle.Fill, Height = 48 };
-            _btnOpenPage = new Button { Text = L.Get("ui.button.openPage"), Location = new Point(0, 6), Width = 140, Height = 34, Font = new Font(L.FontName, 9f) };
+            // 英文文案 "Open official download page" 在 9pt 下约 170px，140 宽会触发换行且
+            // 第二行被裁掉，视觉上文字顶部对齐；加宽保证单行 + 显式垂直居中。
+            _btnOpenPage = new Button { Text = L.Get("ui.button.openPage"), Location = new Point(0, 6), Width = 185, Height = 34, Font = new Font(L.FontName, 9f), TextAlign = ContentAlignment.MiddleCenter };
             _btnOpenPage.Click += (s, e) => OpenSelectedPlanPage();
-            var btnNext = new Button { Text = L.Get("ui.button.nextFix"), Location = new Point(150, 6), Width = 170, Height = 34, Font = new Font(L.FontName, 10f, FontStyle.Bold) };
+            var btnNext = new Button { Text = L.Get("ui.button.nextFix"), Location = new Point(195, 6), Width = 170, Height = 34, Font = new Font(L.FontName, 10f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
             btnNext.Click += (s, e) => { if (_selectedPlan == null) { MessageBox.Show(L.Get("msg.selectPlan")); return; } _tabs.SelectedTab = _tabFix; };
             bottom.Controls.Add(_btnOpenPage); bottom.Controls.Add(btnNext);
             root.Controls.Add(bottom, 0, 3);
@@ -296,7 +354,9 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 6, ColumnCount = 2, Padding = new Padding(14) };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            for (int i = 0; i < 6; i++) root.RowStyles.Add(new RowStyle(SizeType.Absolute, i == 5 ? 100 : i == 0 ? 34 : 40));
+            // 行高：按钮行（第 4 行）固定 48px——按钮高 38 + FlowLayoutPanel 默认上下 Margin 各 3px
+            // = 44px，原 40px 行高不够，按钮底部被进度行裁掉（视觉上像被进度条遮挡）。
+            for (int i = 0; i < 6; i++) root.RowStyles.Add(new RowStyle(SizeType.Absolute, i == 5 ? 100 : i == 0 ? 34 : i == 3 ? 48 : 40));
 
             root.Controls.Add(new Label { Text = L.Get("ui.label.target"), TextAlign = ContentAlignment.MiddleRight, Font = new Font(L.FontName, 9f) }, 0, 0);
             _cmbBranch = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList, Font = new Font(L.FontName, 9f) };
@@ -571,7 +631,8 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             {
                 try
                 {
-                    snap = new ScanService(_osReader, _netFxReader, _files, _iis).Scan();
+                    snap = new ScanService(_osReader, _netFxReader, _files, _iis,
+                        null, _demo ? DemoData.MachineName : null).Scan();
                 }
                 catch (Exception ex)
                 {
@@ -591,6 +652,9 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 }
                 _snapshot = snap;
                 RenderScan(_snapshot);
+                // 演示模式（--demo 截图/文档用）：扫描完成后同步构建修复方案与目标分支下拉，
+                // 使 3/4/5 页直落时内容完整（正常交互中这些由"下一步"按钮触发）。
+                if (_demo) BuildPlansUi();
                 _statusLabel.Text = L.Get("ui.status.scanned") + DateTime.Now.ToString("HH:mm:ss");
                 AppendLog(L.Get("msg.scanDoneLog") + (_snapshot.HasVulnerability ? L.Get("msg.foundVulnerable") : L.Get("msg.noVulnerable")), _snapshot.HasVulnerability ? LogLevel.Warning : LogLevel.Success);
             };
@@ -743,6 +807,13 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
 
         private void DoFix()
         {
+            // 演示模式数据非本机真实状态，禁止触发真实下载/安装，防止误操作。
+            if (_demo)
+            {
+                MessageBox.Show(L.Get("msg.demoFixBlocked"), L.Get("msg.demoTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
             PatchPlan p = _cmbBranch.SelectedItem as PatchPlan ?? _selectedPlan;
             if (p == null) { MessageBox.Show(L.Get("msg.selectPlan")); return; }
 

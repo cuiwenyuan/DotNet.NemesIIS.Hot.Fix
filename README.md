@@ -130,12 +130,12 @@ One-click fix goes through Windows Update Agent (WUA) and depends on the machine
    - ③ Offline import of a local package → verify signature → silent install (for network-isolated servers).
 4. **Privilege model**: detection needs no elevation; UAC elevation only when installing.
 5. **Re-verification report**: one-click re-scan and export a text report.
-6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh`. Switching languages does not lose logs, scan results, or the current step.
+6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh` (case-insensitive, arguments may appear in any order). Switching languages does not lose logs, scan results, or the current step. A `--demo` flag launches the tool with a built-in sample dataset (simulated host WEB-SRV-01 / Windows Server 2022, both .NET 4.8 and 3.5 flagged vulnerable): it auto-scans on load and disables all fix actions — useful for screenshots and documentation. `--tab=N` and `--shot=path` are extra demo helpers that jump to tab N and save a window bitmap (see `.workbuddy/capture-screens.ps1`).
 7. **About tab**: a 6th tab describing the tool, showing the assembly version, and linking to the GitHub repos (this tool and Wangcaisoft.DotNet.Util), the NuGet packages, and the Microsoft CVE/advisory pages. The window icon is the Wangcaisoft.DotNet.Util NuGet icon, embedded into the single exe.
 
 ## Screenshots
 
-The UI is fully bilingual (EN / Chinese). Below are the English screenshots; the Chinese versions of the same screens are linked under each image. The environment-detection shots are from a **real Windows Server 2025 host**; the remaining screens use illustrative sample data. Neither is a scan of your own host.
+The UI is fully bilingual (EN / Chinese). Below are the English screenshots; the Chinese versions of the same screens are linked under each image. All screenshots show the tool running with `--demo`, the built-in demo dataset that simulates a typical vulnerable host (**WEB-SRV-01 / Windows Server 2022 21H2**, IIS + ASP.NET registered, .NET 4.8 and 3.5 both below the fixed baseline). It is illustrative sample data — not a scan of your own host.
 
 **Step 1 — Overview / what the tool does**
 
@@ -147,7 +147,7 @@ The UI is fully bilingual (EN / Chinese). Below are the English screenshots; the
 ![Environment detection (EN)](docs/screenshots/02-scan-en.png)
 [Chinese version](docs/screenshots/02-scan-zh.png)
 
-A real scan on Windows Server 2025 (24H2): .NET Framework 3.5 is flagged as **Vulnerable** (file version below the fixed baseline) while 4.8 is **Safe** — color-coded rows, with the OS profile, IIS/ASP.NET status, and the reason for each verdict.
+The built-in demo dataset (`--demo`): on Windows Server 2022 (21H2), both .NET Framework 3.5 and 4.8 are flagged as **Vulnerable** (file versions below the fixed baselines) — color-coded rows, with the OS profile, IIS/ASP.NET status, and the reason for each verdict. A real scan shows your own machine's data in the same layout.
 
 **Step 3 — Fix plan (matched KB per OS + .NET version)**
 
