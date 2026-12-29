@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security;
 using System.ServiceProcess;
 using Microsoft.Win32;
@@ -262,6 +263,88 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 return File.Exists(aspnetFilter) ? L.Get("service.enabled") : L.Get("service.disabled");
             }
             catch (Exception) { return L.Get("service.unknown"); }
+        }
+    }
+
+    /// <summary>
+    /// 基于真实系统的运行时重启状态读取器（识别"补丁已装但未重启整机"）。
+    /// 微软明确：.NET Framework 安全更新安装后必须重启整机，仅回收应用池/重启 IIS 不足以卸载内存中旧的 System.Web.dll。
+    /// 提供三类证据：① 本次开机时间（GetTickCount64）；② CBS / WindowsUpdate 待重启标志；
+    /// ③ 仍在运行的 w3wp.exe 启动时间。
+    /// 注意：系统级待重启标志可能由其它更新/驱动留下且长期不清除，不能单独作为"本补丁未生效"的证据。
+    /// </summary>
+    public sealed class WindowsRuntimeRestartInspector : IRuntimeRestartInspector
+    {
+        private const string CbsKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing";
+        private const string WuKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update";
+        private const string SessionKey = @"SYSTEM\CurrentControlSet\Control\Session Manager";
+
+        [DllImport("kernel32.dll")]
+        private static extern ulong GetTickCount64();
+
+        /// <summary>本次开机的 UTC 时间；调用 GetTickCount64 后立刻取 UtcNow，误差仅微秒级。</summary>
+        public DateTime? GetBootTimeUtc()
+        {
+            try
+            {
+                ulong ms = GetTickCount64();
+                if (ms == 0 || ms > (ulong)TimeSpan.MaxValue.TotalMilliseconds) return null;
+                DateTime now = DateTime.UtcNow;
+                return now - TimeSpan.FromMilliseconds((double)ms);
+            }
+            catch (Exception) { return null; }
+        }
+
+        public bool IsRebootPending()
+        {
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(CbsKey))
+                if (key != null && key.OpenSubKey("RebootPending") != null) return true;
+            }
+            catch (Exception) { }
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(WuKey))
+                if (key != null && key.OpenSubKey("RebootRequired") != null) return true;
+            }
+            catch (Exception) { }
+            try
+            {
+                using (var key = Registry.LocalMachine.OpenSubKey(SessionKey))
+                {
+                    object v = key == null ? null : key.GetValue("PendingFileRenameOperations", null);
+                    string[] ops = v as string[];
+                    if (ops != null && ops.Length > 0) return true;
+                }
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        public DateTime? GetOldestW3wpStartTimeUtc()
+        {
+            DateTime? oldest = null;
+            try
+            {
+                foreach (var p in Process.GetProcessesByName("w3wp"))
+                {
+                    using (p)
+                    {
+                        try
+                        {
+                            DateTime start = p.StartTime.ToUniversalTime();
+                            if (!oldest.HasValue || start < oldest.Value) oldest = start;
+                        }
+                        catch (Exception)
+                        {
+                            // 无权读取个别进程的 StartTime 时跳过，不影响其余进程判断
+                        }
+                    }
+                }
+            }
+            catch (Exception) { }
+            return oldest;
         }
     }
 }

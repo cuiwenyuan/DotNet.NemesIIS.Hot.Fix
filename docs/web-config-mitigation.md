@@ -116,7 +116,7 @@ Keep a backup of the original `web.config`; delete or revert the changed lines a
 |---|---|
 | .NET 3.5 / CLR 2.0 application pool | These switches do nothing. Follow [Removing unused .NET Framework 2.0 / 3.5 from IIS](remove-dotnet35-from-iis.md); if it must stay, install the 3.5 security update and add WAF/restricted access. |
 | Cannot take the server down to patch | Apply this mitigation plus a WAF (Azure WAF has a custom rule), then schedule a patch-and-reboot window as soon as possible. |
-| Out-of-support OS (2012/2012 R2, etc.) | No official patch exists. CLR 4.0 apps can reduce exposure with this guide, but it is not "protection"; migrate to a supported OS as soon as possible and avoid direct internet exposure until then. |
+| Out-of-support OS (2012/2012 R2, etc.) | No official patch exists. CLR 4.0 apps can reduce exposure with this guide, but it is not "protection"; migrate to a supported OS as soon as possible and avoid direct internet exposure until then. See [Interim Options for Out-of-Support OSes](legacy-os-options.md) for 0patch micropatches and carrier ACL DENY. |
 | Suspected compromise | Do not stop at patching or config changes: isolate the host, preserve logs, rotate the machineKey and database credentials/secrets, and hunt for `w3wp.exe → vbc.exe → cmd/powershell` process chains; rebuild from a clean image if compromise is confirmed. |
 
 ## References

@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Forms;
+using DotNet.NemesIIS.Hot.Fix.Core;
 
 namespace DotNet.NemesIIS.Hot.Fix.UI
 {
@@ -13,6 +14,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             string[] args = Environment.GetCommandLineArgs();
             bool langSpecified = false;
             bool demo = false;
+            bool legacyDemo = false;
             int initialTab = -1;
             string shotPath = null;
             // 大小写不敏感：--lang=EN / --Lang=zh 等写法同样生效（原实现仅精确匹配小写）；
@@ -36,6 +38,12 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 {
                     demo = true;
                 }
+                else if (string.Equals(a, "--demo-legacy", StringComparison.OrdinalIgnoreCase))
+                {
+                    // 老 OS 演示模式：展示"无官方补丁"的醒目提醒横幅与 0patch/过渡方案链接。
+                    demo = true;
+                    legacyDemo = true;
+                }
                 else if (a != null && a.StartsWith("--tab=", StringComparison.OrdinalIgnoreCase))
                 {
                     int tab;
@@ -50,8 +58,11 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 DotNet.NemesIIS.Hot.Fix.Core.L.InitializeFromSystem();
             // 演示模式注入假数据源（OS/.NET/IIS）；下载器与进程执行器留真实实现
             // （演示模式下修复动作被禁用，这两个不会被调用到）。
+            IOsRegistryReader demoOs = legacyDemo
+                ? (IOsRegistryReader)new DemoLegacyOsRegistryReader()
+                : new DemoOsRegistryReader();
             var mainForm = demo
-                ? new MainForm(new DemoOsRegistryReader(), new DemoNetFxRegistryReader(), new DemoFileInspector(),
+                ? new MainForm(demoOs, new DemoNetFxRegistryReader(), new DemoFileInspector(),
                                new DemoIisInspector(), null, null, true, initialTab, shotPath)
                 : new MainForm(null, null, null, null, null, null, false, initialTab, shotPath);
             Application.Run(mainForm);

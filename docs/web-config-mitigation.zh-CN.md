@@ -116,7 +116,7 @@ Get-ChildItem C:\inetpub -Recurse -Filter web.config -ErrorAction SilentlyContin
 |---|---|
 | .NET 3.5 / CLR 2.0 应用池 | 本文开关无效。按[从 IIS 移除不再使用的 .NET 2.0 / 3.5](remove-dotnet35-from-iis.zh-CN.md)处理；确实要保留的，安装 3.5 对应的安全更新，并叠加 WAF/限制访问。 |
 | 无法停机打补丁 | 先做本文缓解 + WAF（Azure WAF 已有对应自定义规则），并尽快安排窗口装补丁重启。 |
-| 已停止支持的 OS（2012/2012 R2 等） | 无官方补丁。CLR 4.0 应用可按本文降低暴露面，但不能称为"已保护"；应尽快迁移到受支持 OS，在迁移前避免直接对外提供服务。 |
+| 已停止支持的 OS（2012/2012 R2 等） | 无官方补丁。CLR 4.0 应用可按本文降低暴露面，但不能称为"已保护"；应尽快迁移到受支持 OS，在迁移前避免直接对外提供服务。0patch 微补丁与载体 ACL DENY 等过渡选项见[已停服 OS 的过渡方案](legacy-os-options.zh-CN.md)。 |
 | 怀疑已被入侵 | 不要只打补丁或只改配置：隔离主机、保留日志，轮换 machineKey 及数据库连接串/密钥，排查 `w3wp.exe → vbc.exe → cmd/powershell` 进程链；确认失陷应从干净镜像重建。 |
 
 ## 参考

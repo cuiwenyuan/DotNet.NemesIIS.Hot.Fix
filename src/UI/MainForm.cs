@@ -16,6 +16,18 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
     /// </summary>
     public sealed class MainForm : Form
     {
+        // 0patch Help Center 支持纯数字文章 ID，短链可稳定直达 CVE-2026-142748 微补丁公告且便于界面单行展示。
+        private const string Url0Patch = "https://support.0patch.com/hc/en-us/articles/41809773803282";
+
+        private static string LegacyDocUrl
+        {
+            get
+            {
+                return "https://github.com/cuiwenyuan/DotNet.NemesIIS.Hot.Fix/blob/main/docs/legacy-os-options." +
+                       (L.Language == AppLanguage.Chinese ? "zh-CN.md" : "md");
+            }
+        }
+
         private readonly IOsRegistryReader _osReader;
         private readonly INetFxRegistryReader _netFxReader;
         private readonly IFileInspector _files;
@@ -35,6 +47,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
         private TextBox _txtLog, _txtReport, _txtOsInfo, _txtPackagePath;
         private Button _btnScan, _btnGoPlan, _btnOpenPage, _btnPickPackage, _btnFix, _btnRescan, _btnExportReport;
         private Label _lblOverall, _lblPrivilege, _lblProgress;
+        private Panel _legacyBanner;
         private ProgressBar _progress;
         private ComboBox _cmbBranch;
         private ComboBox _cmbMode;
@@ -48,6 +61,8 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
         private bool _fixing;
         private CancellationTokenSource _downloadCts;
         private readonly bool _demo;
+        // 真实扫描检测"补丁已装但未重启整机"；演示模式用空实现避免受开发机重启标志污染
+        private readonly IRuntimeRestartInspector _restart;
 
         public MainForm()
             : this(null, null, null, null, null, null, false)
@@ -69,6 +84,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             _iis = iis ?? new WindowsIisInspector();
             _runner = runner ?? new SystemProcessRunner();
             _downloader = downloader ?? new HttpDownloader();
+            _restart = demoMode ? (IRuntimeRestartInspector)new NullRuntimeRestartInspector() : new WindowsRuntimeRestartInspector();
 
             InitializeLayout();
             RefreshPrivilegeLabel();
@@ -267,7 +283,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             top.Controls.Add(_lblOverall, 1, 0);
             root.Controls.Add(top);
 
-            _txtOsInfo = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Top, Height = 92, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9f), BackColor = Color.White };
+            _txtOsInfo = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Top, Height = 110, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9f), BackColor = Color.White };
 
             _gridResult = new DataGridView
             {
@@ -283,9 +299,43 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             _gridResult.Columns.Add("Reason", L.Get("ui.col.reason"));
             _gridResult.Columns["Reason"].Width = 260;
 
-            var middle = new Panel { Dock = DockStyle.Fill };
-            middle.Controls.Add(_gridResult); middle.Controls.Add(_txtOsInfo);
-            _gridResult.BringToFront();
+            // 老 OS 醒目提醒横幅：仅在 PatchCatalog.IsOutOfSupport 为真时显示；
+            // 两行布局（提醒文案 + 快捷链接），避免中英文长文案把右侧链接挤出窗口。
+            _legacyBanner = new Panel
+            {
+                Dock = DockStyle.Fill, Visible = false,
+                BackColor = Color.FromArgb(255, 235, 205), Padding = new Padding(10, 4, 10, 2)
+            };
+            var bg = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Margin = Padding.Empty };
+            bg.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+            bg.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
+            bg.Controls.Add(new Label
+            {
+                Text = L.Get("ui.legacy.banner"), AutoSize = true,
+                Font = new Font(L.FontName, 9f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(150, 80, 0), Margin = new Padding(0, 2, 0, 0)
+            }, 0, 0);
+            var bannerLinks = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false, Margin = Padding.Empty
+            };
+            bannerLinks.Controls.Add(MakeLinkLabel(L.Get("ui.legacy.link.doc"), LegacyDocUrl, 9f, true, 0, 2, 22, 0));
+            bannerLinks.Controls.Add(MakeLinkLabel(L.Get("ui.legacy.link.0patch"), Url0Patch, 9f, true, 0, 2, 0, 0));
+            bg.Controls.Add(bannerLinks, 0, 1);
+            _legacyBanner.Controls.Add(bg);
+
+            // 用固定行高表格替代 Dock.Top：横幅隐藏时把第 0 行高度设为 0，行序与占位完全确定。
+            var middle = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Margin = Padding.Empty, Padding = Padding.Empty
+            };
+            middle.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
+            middle.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
+            middle.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            middle.Controls.Add(_legacyBanner, 0, 0);
+            middle.Controls.Add(_txtOsInfo, 0, 1);
+            middle.Controls.Add(_gridResult, 0, 2);
             root.Controls.Add(middle);
 
             _btnGoPlan = new Button { Text = L.Get("ui.button.nextPlan"), Dock = DockStyle.Right, Width = 200, Height = 34, Font = new Font(L.FontName, 10f, FontStyle.Bold), Enabled = false };
@@ -301,8 +351,8 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             var page = new TabPage(L.Get("ui.tab.plan"));
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Padding = new Padding(12) };
             // 顶部醒目原则框，随后是方案说明、方案列表与操作按钮。
-            // 高度需容纳第③条补充的 web.config 说明（中英均可能折行），避免裁切。
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 104));
+            // 高度需容纳第③条补充的 web.config 说明（中英均可能折行）与底部 0patch/老 OS 链接行，避免裁切。
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 134));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
@@ -311,9 +361,10 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             {
                 Dock = DockStyle.Fill, BackColor = Color.FromArgb(255, 249, 226), Padding = new Padding(2)
             };
-            var pg = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1, Margin = Padding.Empty };
+            var pg = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Margin = Padding.Empty };
             pg.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
             pg.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            pg.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
             pg.Controls.Add(new Label
             {
                 Text = L.Get("ui.principles.title"), Dock = DockStyle.Fill,
@@ -323,6 +374,14 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             {
                 Text = L.Get("ui.principles.body"), Dock = DockStyle.Fill, Font = new Font(L.FontName, 9f)
             }, 0, 1);
+            var principleLinks = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false, Margin = Padding.Empty
+            };
+            principleLinks.Controls.Add(MakeLinkLabel(L.Get("ui.principles.link.0patch"), Url0Patch, 9f, true, 0, 1, 18, 0));
+            principleLinks.Controls.Add(MakeLinkLabel(L.Get("ui.principles.link.doc"), LegacyDocUrl, 9f, true, 0, 1, 0, 0));
+            pg.Controls.Add(principleLinks, 0, 2);
             principleBox.Controls.Add(pg);
             root.Controls.Add(principleBox, 0, 0);
 
@@ -483,6 +542,8 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             AddLinkRow(root, L.Get("about.link.newlifeCore"), "https://www.nuget.org/packages/NewLife.Core");
             AddLinkRow(root, L.Get("about.link.releaseNotes"), "https://learn.microsoft.com/en-us/dotnet/framework/release-notes/2026/12-08-december-cumulative-update");
             AddLinkRow(root, L.Get("about.link.msrc"), "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748");
+            AddLinkRow(root, L.Get("about.link.0patch"), Url0Patch);
+            AddLinkRow(root, L.Get("about.link.legacyDoc"), LegacyDocUrl);
 
             root.Controls.Add(new Label
             {
@@ -502,17 +563,30 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
         private void AddLinkRow(FlowLayoutPanel root, string label, string url)
         {
             var row = new Panel { Size = new Size(900, 22), Margin = new Padding(0, 1, 0, 1) };
+            // 固定标签宽度，避免中文长标签 AutoSize 撑开后压到右侧链接列。
             var nameLabel = new Label
             {
-                Text = label, AutoSize = true, Font = new Font(L.FontName, 9f),
-                Location = new Point(0, 2), Width = 260
+                Text = label, AutoSize = false, Font = new Font(L.FontName, 9f),
+                Location = new Point(0, 2), Size = new Size(276, 20)
             };
-            // 部分官方 URL 很长（如微软 2026-12-08 release notes），8pt 才能在 900px 行宽内单行显示，避免换行压到下一行链接。
+            // 部分官方 URL 很长（如微软 2026-12-08 release notes），8pt 才能在剩余行宽内单行显示。
+            var link = MakeLinkLabel(url, url, 8f, false, 282, 2, 0, 0);
+            row.Controls.Add(link);
+            row.Controls.Add(nameLabel);
+            root.Controls.Add(row);
+        }
+
+        /// <summary>创建可点击外链标签；统一处理浏览器打开失败提示。</summary>
+        private static LinkLabel MakeLinkLabel(string text, string url, float size, bool bold,
+                                               int left = 0, int top = 0, int right = 0, int bottom = 0)
+        {
             var link = new LinkLabel
             {
-                Text = url, AutoSize = true, Font = new Font(L.FontName, 8f),
-                LinkColor = Color.FromArgb(0, 102, 204), Location = new Point(266, 2)
+                Text = text, AutoSize = true, Font = new Font(L.FontName, size, bold ? FontStyle.Bold : FontStyle.Regular),
+                LinkColor = Color.FromArgb(0, 102, 204),
+                Location = new Point(left, top), Margin = new Padding(left, top, right, bottom)
             };
+            if (!bold) link.MaximumSize = new Size(610, 20);
             link.Links.Add(0, link.Text.Length, url);
             link.LinkClicked += (s, e) =>
             {
@@ -526,9 +600,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                     MessageBox.Show(L.Get("msg.browserFail") + ex.Message, L.Get("msg.error"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
-            row.Controls.Add(link);
-            row.Controls.Add(nameLabel);
-            root.Controls.Add(row);
+            return link;
         }
 
         private static string GetAppVersion()
@@ -653,7 +725,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 try
                 {
                     snap = new ScanService(_osReader, _netFxReader, _files, _iis,
-                        null, _demo ? DemoData.MachineName : null).Scan();
+                        null, _demo ? DemoData.MachineName : null, _restart).Scan();
                 }
                 catch (Exception ex)
                 {
@@ -677,7 +749,11 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 // 使 3/4/5 页直落时内容完整（正常交互中这些由"下一步"按钮触发）。
                 if (_demo) BuildPlansUi();
                 _statusLabel.Text = L.Get("ui.status.scanned") + DateTime.Now.ToString("HH:mm:ss");
-                AppendLog(L.Get("msg.scanDoneLog") + (_snapshot.HasVulnerability ? L.Get("msg.foundVulnerable") : L.Get("msg.noVulnerable")), _snapshot.HasVulnerability ? LogLevel.Warning : LogLevel.Success);
+                string summary = _snapshot.HasVulnerability ? L.Get("msg.foundVulnerable")
+                    : _snapshot.HasRestartPending ? L.Get("msg.restartPending")
+                    : L.Get("msg.noVulnerable");
+                LogLevel level = _snapshot.HasVulnerability || _snapshot.HasRestartPending ? LogLevel.Warning : LogLevel.Success;
+                AppendLog(L.Get("msg.scanDoneLog") + summary, level);
             };
             worker.RunWorkerAsync();
         }
@@ -709,7 +785,17 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 (PatchCatalog.IsOutOfSupport(snap.Os.Profile) ? L.Get("ui.osUnsupported") + "\r\n" : string.Empty) +
                 L.Get("msg.iis") + (snap.Iis.IisInstalled ? L.Get("ui.yes") : L.Get("ui.no")) +
                 L.Get("msg.aspnet") + (snap.Iis.AspNetRegistered ? L.Get("ui.registered") : L.Get("ui.unregistered")) + L.Get("msg.w3svc") + snap.Iis.W3SvcStatus + "\r\n" +
-                snap.Iis.Detail;
+                snap.Iis.Detail +
+                (snap.HasGenericRebootPending ? "\r\n" + L.Get("report.genericRebootPending") : string.Empty);
+
+            // 老 OS（含 Win11 21H2/22H2/23H2 与 Server 2008/2012 等）无官方补丁时显示醒目横幅与直达链接。
+            if (_legacyBanner != null)
+            {
+                bool showLegacy = PatchCatalog.IsOutOfSupport(snap.Os.Profile);
+                _legacyBanner.Visible = showLegacy;
+                var middle = _legacyBanner.Parent as TableLayoutPanel;
+                if (middle != null) middle.RowStyles[0].Height = showLegacy ? 48 : 0;
+            }
 
             _gridResult.Rows.Clear();
             foreach (var f in snap.Frameworks)
@@ -730,6 +816,13 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
                 _lblOverall.ForeColor = Color.FromArgb(200, 30, 30);
                 _btnGoPlan.Enabled = true;
             }
+            else if (snap.HasRestartPending)
+            {
+                _lblOverall.Text = L.Get("ui.overall.restartRequired");
+                _lblOverall.ForeColor = Color.FromArgb(190, 120, 0);
+                // 补丁已装，不需要再走下载/安装方案页
+                _btnGoPlan.Enabled = false;
+            }
             else
             {
                 bool hasUnknown = false;
@@ -747,6 +840,7 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
             switch (risk)
             {
                 case RiskLevel.Vulnerable: c = Color.FromArgb(255, 220, 220); break;
+                case RiskLevel.RestartRequired: c = Color.FromArgb(255, 235, 205); break;
                 case RiskLevel.Safe: c = Color.FromArgb(220, 245, 220); break;
                 case RiskLevel.Unknown: c = Color.FromArgb(255, 245, 210); break;
                 default: c = Color.White; break;

@@ -50,6 +50,23 @@ namespace DotNet.NemesIIS.Hot.Fix.UI
         }
     }
 
+    /// <summary>--demo-legacy 演示用 OS 注册表读取器：模拟 Windows Server 2012 R2（已停服、无官方补丁）。
+    /// 仅用于展示老 OS 醒目提醒横幅与 0patch 过渡链接，不读写真实系统状态。</summary>
+    internal sealed class DemoLegacyOsRegistryReader : IOsRegistryReader
+    {
+        public string GetString(string keyPath, string valueName)
+        {
+            if (keyPath == null || keyPath.IndexOf("CurrentVersion", StringComparison.OrdinalIgnoreCase) < 0) return null;
+            return valueName == "ProductName" ? "Windows Server 2012 R2 Standard" : null;
+        }
+
+        public int GetInt(string keyPath, string valueName)
+        {
+            if (keyPath == null || keyPath.IndexOf("CurrentVersion", StringComparison.OrdinalIgnoreCase) < 0) return 0;
+            return valueName == "CurrentBuild" ? 9600 : 0;
+        }
+    }
+
     /// <summary>演示用 .NET 注册表读取器：固定返回 4.8 + 3.5 双分支安装数据。</summary>
     internal sealed class DemoNetFxRegistryReader : INetFxRegistryReader
     {

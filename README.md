@@ -16,11 +16,11 @@ Before applying any fix, follow these three rules in order:
 
 1. **Prefer Windows Update where available — and update to the latest, i.e. apply ALL patches.** If Windows Update / WSUS offers the update, use method ① one-click install and bring the machine fully up to date. A fully patched system clears this CVE and many others at once; manual download is only a fallback when WUA cannot find the update.
 2. **For .NET 2.0 / 3.5 that is installed in IIS but no longer used, remove it from IIS instead of patching it.** Removing an unused legacy component eliminates the attack surface for good. See the step-by-step guide: [Removing unused .NET Framework 2.0 / 3.5 from IIS](docs/remove-dotnet35-from-iis.md). Verify no application depends on it first.
-3. **For operating systems Microsoft no longer provides Windows Update security updates for, the only real option is to upgrade the OS.** Windows 11 21H2/22H2/23H2, Server 2008/2012 and other out-of-support versions have no patch in the official matrix. The tool will not offer a wrong KB; perimeter protection (WAF/IPS) is only temporary — upgrading to a supported OS is the permanent fix.
+3. **For operating systems Microsoft no longer provides Windows Update security updates for, upgrading the OS is the only permanent fix in Microsoft's official terms.** Windows 11 21H2/22H2/23H2, Server 2008/2012 and other out-of-support versions have no patch in the official matrix. The tool will not offer a wrong KB; if migration cannot happen immediately, third-party interim options can be evaluated (**0patch micropatches** — paid, non-official, ESU not required — combined with carrier ACL DENY / request filtering / RASP-WAF mitigation); see [Interim Options for Out-of-Support OSes](docs/legacy-os-options.md). Upgrading to a supported OS remains the permanent fix.
 
 > These three principles are also shown on the tool's **Overview** and **Fix plan** tabs, so they are visible at the point of decision.
 
-**Supplement — web.config temporary mitigation.** When a machine cannot be patched right away, or runs an out-of-support OS, ASP.NET applications in a **CLR 4.0** pool can reduce exposure by setting `<httpRuntime targetFramework="4.6.2" />` (or higher, up to the installed framework) in `web.config`, which turns off legacy path handling. This is a **temporary mitigation, never a patch**, it **does not work for .NET 3.5 / CLR 2.0**, and it must be tested in staging first. Full details: [Temporarily mitigating NemesIIS with Web.Config](docs/web-config-mitigation.md). When one-click fix is pressed on an out-of-support OS, the tool now **lists the branch-specific temporary mitigations** (3.5: `urlLinePragmas` plus removal guidance; 4.x: the `targetFramework` switch) and offers to open the mitigation guide — no official patch does not mean no way forward (Issue #1).
+**Supplement — web.config temporary mitigation.** When a machine cannot be patched right away, or runs an out-of-support OS, ASP.NET applications in a **CLR 4.0** pool can reduce exposure by setting `<httpRuntime targetFramework="4.6.2" />` (or higher, up to the installed framework) in `web.config`, which turns off legacy path handling. This is a **temporary mitigation, never a patch**, it **does not work for .NET 3.5 / CLR 2.0**, and it must be tested in staging first. Full details: [Temporarily mitigating NemesIIS with Web.Config](docs/web-config-mitigation.md). When one-click fix is pressed on an out-of-support OS, the tool now **lists the branch-specific temporary mitigations** (3.5: `urlLinePragmas` plus removal guidance; 4.x: the `targetFramework` switch) and offers to open the mitigation guide — no official patch does not mean no way forward (Issue #1). For 0patch and carrier ACL DENY options on legacy OSes, see [Interim Options for Out-of-Support OSes](docs/legacy-os-options.md).
 
 ## The correct detection criterion (the core of this tool)
 
@@ -89,7 +89,7 @@ These OSes are within the vulnerability's scope, but Microsoft's 2026-12-08 upda
 | Early Windows 10 versions (1507 / 1511 / 1703 / 1709 / 1803, etc.) | Out of support | Same as above (note: 1607 / Server 2016 are still covered, see the table above) |
 | Unrecognizable build / ambiguous profile | Indeterminate | Judged by the strictest baseline conservatively (false positive over missed detection), flagged "profile uncertain" in the report |
 
-> For these systems, the only permanent fix is **upgrading to a supported OS**; perimeter protection (WAF/IPS signatures) is only a temporary mitigation, not a replacement for upgrading.
+> For these systems, **upgrading to a supported OS is the only permanent fix in Microsoft's official terms**; perimeter protection (WAF/IPS signatures) is only a temporary mitigation. For an interim patch-level option, evaluate third-party micropatches (0patch — paid, non-official, covering 2008 R2 / 2012 / 2012 R2 without requiring ESU) plus `WinSxS` carrier ACL DENY controls in [Interim Options for Out-of-Support OSes](docs/legacy-os-options.md) — none of these is an official Microsoft fix, and the migration plan should remain.
 
 ### 3. Other cases outside remediation scope
 
@@ -122,7 +122,7 @@ One-click fix goes through Windows Update Agent (WUA) and depends on the machine
 
 ## Features
 
-1. **Environment detection**: OS profile, installed .NET branches, IIS/ASP.NET status, with severity color blocks.
+1. **Environment detection**: OS profile, installed .NET branches, IIS/ASP.NET status, with severity color blocks; also detects **"patched but restart required"** (CBS/WindowsUpdate reboot-pending flags, or a running `w3wp.exe` started before the patched file's last write time), so an ineffective patch is never reported as "safe" and no reinstall plan is offered.
 2. **Dynamic plans**: matches the Microsoft 2026-12-08 cumulative-update KB by "OS + .NET version" (including the 26H1/26H2 special cases).
 3. **Three remediation modes**:
    - ① **Windows Update one-click install** (recommended): WUA COM late binding, search-and-install by KB, no manual download;
@@ -130,8 +130,9 @@ One-click fix goes through Windows Update Agent (WUA) and depends on the machine
    - ③ Offline import of a local package → verify signature → silent install (for network-isolated servers).
 4. **Privilege model**: detection needs no elevation; UAC elevation only when installing.
 5. **Re-verification report**: one-click re-scan and export a text report.
-6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh` (case-insensitive, arguments may appear in any order). Switching languages does not lose logs, scan results, or the current step. A `--demo` flag launches the tool with a built-in sample dataset (simulated host WEB-SRV-01 / Windows Server 2022, both .NET 4.8 and 3.5 flagged vulnerable): it auto-scans on load and disables all fix actions — useful for screenshots and documentation. `--tab=N` and `--shot=path` are extra demo helpers that jump to tab N and save a window bitmap (see `.workbuddy/capture-screens.ps1`); they take effect only together with `--demo` and are silently ignored otherwise.
-7. **About tab**: a 6th tab describing the tool, showing the assembly version, and linking to the GitHub repos (this tool and Wangcaisoft.DotNet.Util), the NuGet packages, and the Microsoft CVE/advisory pages. The window icon is the Wangcaisoft.DotNet.Util NuGet icon, embedded into the single exe.
+6. **Bilingual (EN/ZH)**: one EXE with two built-in string tables, switchable anytime from the bottom-right corner; default follows the system UI culture. You can also force a language on the command line: `DotNet.NemesIIS.Hot.Fix.exe --lang=en` / `--lang=zh` (case-insensitive, arguments may appear in any order). Switching languages does not lose logs, scan results, or the current step. A `--demo` flag launches the tool with a built-in sample dataset (simulated host WEB-SRV-01 / Windows Server 2022, both .NET 4.8 and 3.5 flagged vulnerable): it auto-scans on load and disables all fix actions — useful for screenshots and documentation. `--demo-legacy` uses an out-of-support OS sample (Windows Server 2012 R2) to preview the legacy OS banner. `--tab=N` and `--shot=path` are extra demo helpers that jump to tab N and save a window bitmap (see `.workbuddy/capture-screens.ps1`); they take effect only with `--demo` / `--demo-legacy` and are silently ignored otherwise.
+7. **About tab**: a 6th tab describing the tool, showing the assembly version, and linking to the GitHub repos (this tool and Wangcaisoft.DotNet.Util), the NuGet packages, the Microsoft CVE/advisory pages, plus the **0patch micropatch advisory** and the **interim options guide for out-of-support OSes**. The window icon is the Wangcaisoft.DotNet.Util NuGet icon, embedded into the single exe.
+8. **Legacy OS guidance & accurate restart detection**: when the detected OS has no official update (Server 2008/2012 series, Win11 21H2/22H2/23H2, etc.), the Scan tab shows an amber banner with one-click links to the [legacy OS options](docs/legacy-os-options.md) and [0patch micropatches](https://support.0patch.com/hc/en-us/articles/41809773803282); the Fix Plan principles box also carries these links. "Patched · Restart required" is now based on concrete timing evidence (patch file written after the last boot, or a running `w3wp.exe` started before the patch write), so a stale, generic Windows pending-reboot flag (e.g. `PendingFileRenameOperations` left by other installers) no longer triggers a false alarm — instead the report explains why the flag was ignored.
 
 ## Screenshots
 
@@ -148,6 +149,13 @@ The UI is fully bilingual (EN / Chinese). Below are the English screenshots; the
 [Chinese version](docs/screenshots/02-scan-zh.png)
 
 The built-in demo dataset (`--demo`): on Windows Server 2022 (21H2), both .NET Framework 3.5 and 4.8 are flagged as **Vulnerable** (file versions below the fixed baselines) — color-coded rows, with the OS profile, IIS/ASP.NET status, and the reason for each verdict. A real scan shows your own machine's data in the same layout.
+
+**Legacy OS banner (out-of-support / no official patch, `--demo-legacy`)**
+
+![Legacy OS banner (EN)](docs/screenshots/07-legacy-banner-en.png)
+[Chinese version](docs/screenshots/07-legacy-banner-zh.png)
+
+When `PatchCatalog.IsOutOfSupport` is true, an amber banner appears above the host info with direct links to the interim options guide and the 0patch CVE-2026-142748 advisory. `--demo-legacy` simulates Windows Server 2012 R2 to preview this state.
 
 **Step 3 — Fix plan (matched KB per OS + .NET version)**
 
@@ -185,14 +193,14 @@ Expected: **0 Warning / 0 Error**. Outputs:
 
 ```bash
 cd src/Tests/bin/Release/net462
-DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 108 unit/logic tests, all PASS
+DotNet.NemesIIS.Hot.Fix.Tests.exe                   # 115 unit/logic tests, all PASS
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke           # read-only real-machine smoke test (Chinese report)
 DotNet.NemesIIS.Hot.Fix.Tests.exe --smoke --lang=en # read-only real-machine smoke test (English report)
 ```
 
-Coverage: numeric version comparison (including the `built by` suffix, lexicographic-order trap, all threshold boundaries), completeness of every OS×branch combination in the patch matrix, 26H1/26H2 special cases, OS build-number mapping, 32/64-bit registry views, side-by-side versions, conservative handling of file-version read failures, branch correction on in-place upgrade, IIS status, dual-basis ASP.NET registration check (registry + applicationHost.config handler mapping, three-state),wusa/NDP install commands and all exit-code branches (0/3010/1641/1223/5/2359302, including 1223 with the process not started — the real UAC-cancel case — and 2359302 "already installed"), three-branch report conclusion (vulnerable / unknown / safe; an all-Unknown snapshot never reports "safe"), end-to-end scan and plan generation, report output, signature-verification failure paths; **OS coverage audit regression**: builds 26300/28000 without a version label judged by the conservative 26H2 baseline and flagged uncertain, precise judgement when a label is present, Server 2025 not overridden by a 24H2 label, 22H2 disambiguated by build number, Win11 21H2/22H2/23H2 and legacy Windows judged out of support with no KB, conservative baseline for 4.8.1 when the profile is uncertain; **localization**: identical EN/ZH key sets, no `!!key!!` missing-translation placeholders, no Chinese characters in English entries, no Chinese in core verdict/report output under English mode, automatic language selection from the system culture. All core logic is tested via injected fakes and compiled from the same source as the UI.
+Coverage: numeric version comparison (including the `built by` suffix, lexicographic-order trap, all threshold boundaries), completeness of every OS×branch combination in the patch matrix, 26H1/26H2 special cases, OS build-number mapping, 32/64-bit registry views, side-by-side versions, conservative handling of file-version read failures, branch correction on in-place upgrade, IIS status, dual-basis ASP.NET registration check (registry + applicationHost.config handler mapping, three-state),wusa/NDP install commands and all exit-code branches (0/3010/1641/1223/5/2359302, including 1223 with the process not started — the real UAC-cancel case — and 2359302 "already installed"), four-branch report conclusion (vulnerable / restart-required / unknown / safe; an all-Unknown snapshot never reports "safe"), timing-evidence "patched but restart required" detection (patch file written after the last boot via GetTickCount64, or w3wp.exe started before the patched file's last write time, with a conservative fallback to CBS/WU reboot-pending flags only when timestamps are unavailable) and false-positive regression for stale generic pending-reboot flags, with no reinstall plan for restart-pending snapshots, end-to-end scan and plan generation, report output, signature-verification failure paths; **OS coverage audit regression**: builds 26300/28000 without a version label judged by the conservative 26H2 baseline and flagged uncertain, precise judgement when a label is present, Server 2025 not overridden by a 24H2 label, 22H2 disambiguated by build number, Win11 21H2/22H2/23H2 and legacy Windows judged out of support with no KB, conservative baseline for 4.8.1 when the profile is uncertain; **localization**: identical EN/ZH key sets, no `!!key!!` missing-translation placeholders, no Chinese characters in English entries, no Chinese in core verdict/report output under English mode, automatic language selection from the system culture. All core logic is tested via injected fakes and compiled from the same source as the UI.
 
-**Local real-machine smoke test passed**: correctly identified as the 26H2 profile, 4.8.1 file version `4.8.10011.0` judged as safe (this also verified that the misleading registry value `4.8.10008` is correctly avoided).
+**Local real-machine smoke test passed**: correctly identified as the 26H2 profile, 4.8.1 file version `4.8.10011.0` judged as safe (this also verified that the misleading registry value `4.8.10008` is correctly avoided). With the real `WindowsRuntimeRestartInspector` attached, it also confirmed that a stale `PendingFileRenameOperations` flag does NOT trigger a false "restart required" verdict when the patched DLL predates the last boot — the report instead explains why the flag was ignored.
 
 ### Items still requiring real-machine verification (not coverable locally)
 
@@ -200,6 +208,7 @@ Coverage: numeric version comparison (including the `built by` suffix, lexicogra
 2. On an **unpatched** IIS+ASP.NET machine, confirm the verdict is "Vulnerable" and test ① WUA one-click install (subject to that machine's Windows Update / WSUS policy).
 3. Download a real `.msu` from the Microsoft Update Catalog and use modes ②③ to verify Authenticode signature validation passes and silent install works.
 4. Reboot after install and re-verify the file version has reached the baseline.
+5. Run on a patched IIS server that has not yet been rebooted: confirm the verdict is "Patched · Restart required" rather than "Patched"/safe, and that it turns safe after a full server restart.
 
 ## Project structure
 

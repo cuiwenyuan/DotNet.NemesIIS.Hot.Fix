@@ -432,6 +432,117 @@ namespace DotNet.NemesIIS.Hot.Fix.Tests
                 Equal("4.8.9366.0", list[0].RequiredVersion);
                 Equal(RiskLevel.Safe, list[0].Risk);
             });
+            Run("版本达标+系统待重启标志→RestartRequired（非Safe）", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var rt = new FakeRuntimeRestartInspector { RebootPending = true };
+                var list = new FrameworkDetector(reg, files, _win, rt).Detect(OsProfile.Win10_22H2);
+                Equal(RiskLevel.RestartRequired, list[0].Risk);
+                True(list[0].RestartPending);
+                True(list[0].RiskReason.Contains("重启"));
+            });
+            Run("版本达标+w3wp早于补丁写入→RestartRequired", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var patchedAt = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
+                files.LastWrites[fv40] = patchedAt;
+                var rt = new FakeRuntimeRestartInspector { OldestW3wpStartTimeUtc = patchedAt.AddHours(-2) };
+                var list = new FrameworkDetector(reg, files, _win, rt).Detect(OsProfile.Win10_22H2);
+                Equal(RiskLevel.RestartRequired, list[0].Risk);
+                True(list[0].RestartPending);
+            });
+            Run("版本达标+w3wp晚于补丁写入且无待重启→Safe", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var patchedAt = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
+                files.LastWrites[fv40] = patchedAt;
+                var rt = new FakeRuntimeRestartInspector { OldestW3wpStartTimeUtc = patchedAt.AddHours(2) };
+                var list = new FrameworkDetector(reg, files, _win, rt).Detect(OsProfile.Win10_22H2);
+                Equal(RiskLevel.Safe, list[0].Risk);
+                False(list[0].RestartPending);
+            });
+            Run("待重启快照不得输出安全结论且不生成重装方案", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var rt = new FakeRuntimeRestartInspector { RebootPending = true };
+                var snap = new ScanService(new FakeOsRegistry(), reg, files, new FakeIisInspector(), _win, null, rt).Scan();
+                False(snap.HasVulnerability);
+                True(snap.HasRestartPending);
+                Equal(0, FixPlanBuilder.Build(snap).Count);
+                string report = ReportGenerator.Generate(snap);
+                False(report.Contains(L.Get("report.safe")));
+                True(report.Contains(L.Get("report.restartRequired")));
+                Equal(L.Get("risk.restartRequired"), ReportGenerator.RiskText(RiskLevel.RestartRequired));
+            });
+            Run("【误报回归】通用待重启标志+补丁早于本次开机→Safe 并给出说明", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var patchedAt = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
+                files.LastWrites[fv40] = patchedAt;
+                // 模拟用户场景：以前打过补丁、已重启，但系统残留 PendingFileRenameOperations 等通用待重启标志
+                var rt = new FakeRuntimeRestartInspector
+                {
+                    RebootPending = true,
+                    BootTimeUtc = patchedAt.AddHours(24)
+                };
+                var snap = new ScanService(new FakeOsRegistry(), reg, files, new FakeIisInspector(), _win, null, rt).Scan();
+                Equal(RiskLevel.Safe, snap.Frameworks[0].Risk);
+                False(snap.HasRestartPending);
+                True(snap.Frameworks[0].GenericRebootPending);
+                True(snap.HasGenericRebootPending);
+                string report = ReportGenerator.Generate(snap);
+                True(report.Contains(L.Get("report.genericRebootPending")));
+                False(report.Contains(L.Get("report.restartRequired")));
+            });
+            Run("补丁写入晚于本次开机→RestartRequired 并给出具体证据", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var patchedAt = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
+                files.LastWrites[fv40] = patchedAt;
+                var rt = new FakeRuntimeRestartInspector { BootTimeUtc = patchedAt.AddHours(-1) };
+                var list = new FrameworkDetector(reg, files, _win, rt).Detect(OsProfile.Win10_22H2);
+                Equal(RiskLevel.RestartRequired, list[0].Risk);
+                True(list[0].RestartPending);
+                Equal(L.Get("fw.restart.evidence.fileAfterBoot"), list[0].RestartEvidence);
+                True(list[0].RiskReason.Contains("重启"));
+            });
+            Run("补丁早于开机+w3wp晚于补丁写入→Safe（含通用标志也不误报）", () =>
+            {
+                var reg = new FakeNetFxRegistry();
+                reg.Set(Net4Full, RegistryViewLite.Registry64, "Release", 528040);
+                var files = new FakeFileInspector();
+                files.AddFile(fv40, "4.8.4813.0");
+                var patchedAt = new DateTime(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
+                files.LastWrites[fv40] = patchedAt;
+                var rt = new FakeRuntimeRestartInspector
+                {
+                    RebootPending = true,
+                    BootTimeUtc = patchedAt.AddHours(24),
+                    OldestW3wpStartTimeUtc = patchedAt.AddHours(25)
+                };
+                var list = new FrameworkDetector(reg, files, _win, rt).Detect(OsProfile.Win10_22H2);
+                Equal(RiskLevel.Safe, list[0].Risk);
+                False(list[0].RestartPending);
+                True(list[0].GenericRebootPending);
+            });
         }
 
         private static void IisDetectorTests()
@@ -697,7 +808,13 @@ namespace DotNet.NemesIIS.Hot.Fix.Tests
                     "os.server.ge26100", "os.server.unknown", "os.modernFallback",
                     "report.unknownBranches", "report.vulnerable", "report.safe",
                     "install.already", "install.uacCancel", "install.fail",
-                    "fw.vulnerable", "fw.safe", "fw.fileReadFail",
+                    "fw.vulnerable", "fw.safe", "fw.fileReadFail", "fw.restartRequired",
+                    "fw.restart.evidence.fileAfterBoot", "fw.restart.evidence.oldW3wp",
+                    "fw.restart.evidence.both", "fw.restart.evidence.genericFlag",
+                    "report.genericRebootPending", "ui.overall.restartRequired",
+                    "about.link.0patch", "about.link.legacyDoc", "ui.legacy.banner",
+                    "ui.legacy.link.doc", "ui.legacy.link.0patch",
+                    "ui.principles.link.0patch", "ui.principles.link.doc",
                     "progress.wuaSearch", "wua.found", "wua.foundTail"
                 };
                 AppLanguage old = L.Language;
@@ -769,7 +886,8 @@ namespace DotNet.NemesIIS.Hot.Fix.Tests
                     new WindowsOsRegistryReader(),
                     new WindowsNetFxRegistryReader(),
                     new WindowsFileInspector(),
-                    new WindowsIisInspector());
+                    new WindowsIisInspector(),
+                    null, null, new WindowsRuntimeRestartInspector());
                 var snap = service.Scan();
                 Console.WriteLine("本机检测成功:");
                 Console.WriteLine(ReportGenerator.Generate(snap));

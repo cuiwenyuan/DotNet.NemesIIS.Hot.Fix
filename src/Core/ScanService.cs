@@ -13,9 +13,11 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         private readonly IIisInspector _iis;
         private readonly string _windowsDir;
         private readonly string _machineName;
+        private readonly IRuntimeRestartInspector _runtime;
 
         public ScanService(IOsRegistryReader osReader, INetFxRegistryReader netFxReader,
-                           IFileInspector files, IIisInspector iis, string windowsDir = null, string machineName = null)
+                           IFileInspector files, IIisInspector iis, string windowsDir = null, string machineName = null,
+                           IRuntimeRestartInspector runtime = null)
         {
             _osReader = osReader ?? throw new ArgumentNullException("osReader");
             _netFxReader = netFxReader ?? throw new ArgumentNullException("netFxReader");
@@ -24,12 +26,14 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             _windowsDir = windowsDir;
             // 演示模式（--demo）可覆盖报告中的主机名；null 时使用真实机器名。
             _machineName = machineName;
+            // null 时不做运行时重启检查（向后兼容既有测试）；真实扫描由 UI 注入 Windows 实现。
+            _runtime = runtime ?? new NullRuntimeRestartInspector();
         }
 
         public ScanSnapshot Scan()
         {
             var os = new OsDetector(_osReader).Detect();
-            var frameworks = new FrameworkDetector(_netFxReader, _files, _windowsDir)
+            var frameworks = new FrameworkDetector(_netFxReader, _files, _windowsDir, _runtime)
                 .Detect(os.Profile, os.IsProfileUncertain);
             var iis = new IisDetector(_iis).Detect();
 
@@ -104,15 +108,19 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             }
             sb.AppendLine();
             sb.AppendLine(L.Get("report.section.conclusion"));
-            // 结论三分支：有 Vulnerable → 受影响；否则存在 Unknown → 无法判定；
-            // 只有全部 Safe/NotInstalled 才允许输出"安全"。
+            // 结论四分支：有 Vulnerable → 受影响；否则存在 RestartRequired → 已装补丁但需重启整机；
+            // 否则存在 Unknown → 无法判定；只有全部 Safe/NotInstalled 才允许输出"安全"。
             // 原实现把"全部无法判定（如文件版本读取失败）"误写成"安全"，误导管理员。
             if (snapshot.HasVulnerability)
                 sb.AppendLine(L.Get("report.vulnerable"));
+            else if (snapshot.HasRestartPending)
+                sb.AppendLine(L.Get("report.restartRequired"));
             else if (HasUnknownBranch(snapshot))
                 sb.AppendLine(L.Get("report.unknownBranches"));
             else
                 sb.AppendLine(L.Get("report.safe"));
+            if (snapshot.HasGenericRebootPending)
+                sb.AppendLine(L.Get("report.genericRebootPending"));
             sb.AppendLine();
             sb.AppendLine(L.Get("report.note"));
             return sb.ToString();
@@ -135,6 +143,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             {
                 case RiskLevel.Safe: return L.Get("risk.safe");
                 case RiskLevel.Vulnerable: return L.Get("risk.vulnerable");
+                case RiskLevel.RestartRequired: return L.Get("risk.restartRequired");
                 case RiskLevel.Unknown: return L.Get("risk.unknown");
                 case RiskLevel.NotInstalled: return L.Get("risk.notInstalled");
                 default: return risk.ToString();

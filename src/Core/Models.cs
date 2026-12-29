@@ -12,6 +12,8 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         Safe,
         /// <summary>版本低于修复基线，受漏洞影响。</summary>
         Vulnerable,
+        /// <summary>磁盘文件版本已达标，但存在待重启标志或 IIS 工作进程仍加载旧版 DLL，需重启整机后生效。</summary>
+        RestartRequired,
         /// <summary>无法可靠判定（版本读取失败或格式异常）。</summary>
         Unknown
     }
@@ -139,6 +141,12 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         public DateTime? FileLastWriteUtc { get; set; }
 
         public RiskLevel Risk { get; set; }
+        /// <summary>磁盘版本已达标但补丁尚未在内存中生效（仅 RiskLevel.RestartRequired 时为 true）。</summary>
+        public bool RestartPending { get; set; }
+        /// <summary>触发"需重启"的具体证据说明（仅 RiskLevel.RestartRequired 时非空）。</summary>
+        public string RestartEvidence { get; set; }
+        /// <summary>系统存在通用待重启标志，但补丁文件写入早于本次开机，故未据此判定"需重启"。</summary>
+        public bool GenericRebootPending { get; set; }
         /// <summary>本分支在该 OS 上应达到的修复基线版本。</summary>
         public string RequiredVersion { get; set; }
         public string RiskReason { get; set; }
@@ -177,6 +185,34 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 foreach (var f in Frameworks)
                 {
                     if (f.Risk == RiskLevel.Vulnerable) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>是否存在"补丁已装但需重启整机"的分支（与 HasVulnerability 区分，避免误导出重装方案）。</summary>
+        public bool HasRestartPending
+        {
+            get
+            {
+                if (Frameworks == null) return false;
+                foreach (var f in Frameworks)
+                {
+                    if (f.Risk == RiskLevel.RestartRequired) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>是否存在"系统有通用待重启标志，但补丁早于本次开机且已生效"的分支（用于解释说明，非告警）。</summary>
+        public bool HasGenericRebootPending
+        {
+            get
+            {
+                if (Frameworks == null) return false;
+                foreach (var f in Frameworks)
+                {
+                    if (f.GenericRebootPending) return true;
                 }
                 return false;
             }

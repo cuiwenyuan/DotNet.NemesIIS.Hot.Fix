@@ -102,6 +102,17 @@ namespace DotNet.NemesIIS.Hot.Fix.Tests
         public string GetAspNetFeatureState() { return Feature; }
     }
 
+    // ---- 假运行时重启状态检查器 ----
+    public sealed class FakeRuntimeRestartInspector : IRuntimeRestartInspector
+    {
+        public bool RebootPending;
+        public DateTime? OldestW3wpStartTimeUtc;
+        public DateTime? BootTimeUtc;
+        public bool IsRebootPending() { return RebootPending; }
+        public DateTime? GetOldestW3wpStartTimeUtc() { return OldestW3wpStartTimeUtc; }
+        public DateTime? GetBootTimeUtc() { return BootTimeUtc; }
+    }
+
     // ---- 假下载器 ----
     public sealed class FakeDownloader : IDownloader
     {

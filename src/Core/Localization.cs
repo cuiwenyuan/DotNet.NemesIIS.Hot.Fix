@@ -110,6 +110,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("ui.privilege.user", "○ 当前：普通权限（安装时将请求提权）", "○ Current: Standard user (elevation will be requested on install)");
             Add("ui.notScanned", "尚未检测", "Not scanned yet");
             Add("ui.overall.vulnerable", "⚠ 检测到漏洞：存在低于修复基线的 .NET Framework 分支", "⚠ VULNERABLE: a .NET Framework branch is below the fixed baseline");
+            Add("ui.overall.restartRequired", "⚠ 补丁已安装但需重启整机：补丁文件写入晚于本次开机，或仍有旧版 DLL 被加载", "⚠ Patch installed but restart required: the patched DLL was written after the last boot or an older DLL is still loaded");
             Add("ui.overall.unknown", "？ 部分分支无法判定，请检查日志", "? Some branches could not be determined; check the log");
             Add("ui.overall.safe", "✓ 未检测到受影响的分支", "✓ No affected branch detected");
             Add("ui.col.branch", ".NET 分支", ".NET Branch");
@@ -123,10 +124,10 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("ui.principles.body",
                 "① 优先用 Windows Update 并更新到最新——把所有补丁打齐。\r\n" +
                 "② IIS 中不再使用的 .NET 2/3.5：从 IIS 移除，而不是打补丁。\r\n" +
-                "③ 官方已停止更新支持的系统：根治只能升级 OS；升级前 CLR 4.0 的 ASP.NET 应用可用 web.config（targetFramework≥4.6.2）临时缓解，对 .NET 3.5 无效，详见说明页。",
+                "③ 官方已停止更新支持的系统：根治只能升级 OS；短期无法迁移可评估 0patch 微补丁（第三方付费）与载体 ACL DENY 等过渡，详见 docs/legacy-os-options.zh-CN.md；升级前 CLR 4.0 的 ASP.NET 应用可用 web.config（targetFramework≥4.6.2）临时缓解，对 .NET 3.5 无效。",
                 "① Prefer Windows Update and update to the latest — apply ALL patches.\r\n" +
                 "② Unused .NET 2/3.5 in IIS: remove it from IIS instead of patching.\r\n" +
-                "③ OS with no more Microsoft updates: upgrade the OS to fix it for good; until then CLR 4.0 ASP.NET apps may use a temporary web.config (targetFramework>=4.6.2) mitigation — ineffective for .NET 3.5, see Overview.");
+                "③ OS with no more Microsoft updates: upgrade the OS to fix it for good; if migration must wait, evaluate interim options such as paid third-party 0patch micropatches and carrier ACL DENY (docs/legacy-os-options.md), plus a temporary web.config (targetFramework>=4.6.2) mitigation for CLR 4.0 apps — ineffective for .NET 3.5.");
             Add("ui.plan.col.branch", "分支", "Branch");
             Add("ui.plan.col.current", "当前版本", "Current");
             Add("ui.plan.col.required", "目标基线", "Target Baseline");
@@ -169,12 +170,12 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "────────────────────────────────────────────────────\r\n" +
                 "① 优先用 Windows Update 并更新到最新——把所有补丁打齐。\r\n" +
                 "② IIS 中不再使用的 .NET 2/3.5：从 IIS 移除，而不是打补丁。\r\n" +
-                "③ 官方已停止更新支持的系统：根治只能升级 OS。\r\n" +
+                "③ 官方已停止更新支持的系统：根治只能升级 OS；短期无法迁移可评估 0patch 微补丁（第三方付费、非官方）与载体 ACL DENY 等过渡，见 docs/legacy-os-options.zh-CN.md。\r\n" +
                 "补充：暂时无法打补丁或 OS 已停服时，CLR 4.0 的 ASP.NET 应用可在 web.config 设 targetFramework≥4.6.2 临时缓解；这只是缓解而非补丁，对 .NET 3.5 无效，改前先灰度验证。详见 docs/web-config-mitigation.zh-CN.md。\r\n\r\n" +
                 "使用建议\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "· 检测本身不需要管理员权限；只有安装补丁时才会请求 UAC 提权。\r\n" +
-                "· 安装补丁后通常需要重启服务器或至少重启 IIS 才能彻底生效。\r\n" +
+                "· 安装补丁后必须重启整机（仅回收应用池/重启 IIS 不够）才能彻底生效；工具会检测“已装补丁·待重启”状态。\r\n" +
                 "· 生产环境建议先在测试机验证。修复后如怀疑已被入侵，应轮换数据库连接串/API 密钥等机密。\r\n\r\n" +
                 "开源与可验证性\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
@@ -197,12 +198,12 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 "────────────────────────────────────────────────────\r\n" +
                 "① Prefer Windows Update and update to the latest — apply ALL patches.\r\n" +
                 "② Unused .NET 2/3.5 in IIS: remove it from IIS instead of patching.\r\n" +
-                "③ OS with no more Microsoft updates: upgrade the OS to fix it for good.\r\n" +
+                "③ OS with no more Microsoft updates: upgrade the OS to fix it for good; if migration must wait, evaluate interim options such as paid third-party 0patch micropatches and carrier ACL DENY (docs/legacy-os-options.md).\r\n" +
                 "Supplement: when patching is not possible right now or the OS is out of support, CLR 4.0 ASP.NET apps can set targetFramework>=4.6.2 in web.config as a temporary mitigation. It is a mitigation, NOT a patch, does not work for .NET 3.5, and must be tested in staging first. See docs/web-config-mitigation.md.\r\n\r\n" +
                 "Recommendations\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
                 "· Scanning needs no administrator rights; elevation is requested only when installing an update.\r\n" +
-                "· A server restart (or at least an IIS restart) is normally required for the fix to take effect.\r\n" +
+                "· A full server restart is required for the fix to take effect (recycling app pools / restarting IIS is not enough); the tool detects the \"Patched · Restart required\" state.\r\n" +
                 "· Validate in a test environment first. If compromise is suspected, rotate database connection strings / API keys and other secrets.\r\n\r\n" +
                 "Open source and verifiability\r\n" +
                 "────────────────────────────────────────────────────\r\n" +
@@ -231,6 +232,13 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("about.link.newlifeCore", "NewLife.Core（版本号方案参考）NuGet", "NewLife.Core (versioning reference) NuGet");
             Add("about.link.msrc", "微软 CVE-2026-142748 安全公告", "Microsoft CVE-2026-142748 security advisory");
             Add("about.link.releaseNotes", "微软 2026-12-08 .NET Framework 更新说明", "Microsoft 2026-12-08 .NET Framework update notes");
+            Add("about.link.0patch", "0patch 微补丁（老 OS 过渡方案）", "0patch micropatches (legacy OS)");
+            Add("about.link.legacyDoc", "已停服 OS 过渡方案（本仓库文档）", "Legacy OS options (repo doc)");
+            Add("ui.legacy.banner", "⚠ 当前 Windows 版本已停止官方更新支持：根治需升级系统；短期无法迁移可评估 0patch 微补丁与载体 ACL DENY 等过渡方案。", "⚠ This Windows version has no official update: upgrade the OS for a permanent fix; if migration must wait, evaluate 0patch micropatches and carrier ACL DENY.");
+            Add("ui.legacy.link.doc", "老 OS 过渡方案 →", "Legacy OS options →");
+            Add("ui.legacy.link.0patch", "0patch 官方公告 →", "0patch advisory →");
+            Add("ui.principles.link.0patch", "0patch 微补丁官方公告", "0patch micropatch advisory");
+            Add("ui.principles.link.doc", "老 OS 过渡方案文档", "Legacy OS options guide");
             Add("about.iconsrc", "程序图标取自 Wangcaisoft.DotNet.Util 的 NuGet 包图标，已转换为多尺寸 ICO 嵌入本程序。", "The app icon is taken from the Wangcaisoft.DotNet.Util NuGet package icon, converted to a multi-size ICO and embedded in this tool.");
             Add("about.footer", "仅用于授权范围内的安全加固。", "For authorized security hardening only.");
 
@@ -241,6 +249,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("msg.scanDoneLog", "检测完成：", "Scan complete: ");
             Add("msg.foundVulnerable", "发现受影响的 .NET 分支", "Affected .NET branches found");
             Add("msg.noVulnerable", "未发现受影响分支", "No affected branch found");
+            Add("msg.restartPending", "补丁已装但需重启整机后生效", "Patch installed; restart the entire server for the fix to take effect");
             Add("msg.error", "错误", "Error");
             Add("msg.hint", "提示", "Information");
             Add("msg.host", "主机: ", "Host: ");
@@ -323,11 +332,14 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("report.verdict", "      判定: ", "      Verdict: ");
             Add("report.section.conclusion", "【总体结论】", "[Overall Conclusion]");
             Add("report.vulnerable", "  检测到受漏洞影响的 .NET Framework 分支，请尽快安装对应安全更新并重启。", "  Affected .NET Framework branches detected. Install the matching security updates and restart as soon as possible.");
+            Add("report.restartRequired", "  补丁文件版本已达标，但补丁写入晚于本次开机或运行中的工作进程仍加载旧版 DLL；请重启整机（仅回收应用池/重启 IIS 不够）后重新检测。", "  Patched file versions meet the baseline, but the patched DLL was written after the last boot or a running worker process still holds the old DLL; restart the entire server (recycling app pools / restarting IIS is not enough) and rescan.");
+            Add("report.genericRebootPending", "  注：系统存在通用待重启标志（可能来自其它更新或驱动），但补丁文件写入早于本次开机时间，已随开机生效；该标志不影响本漏洞判定。", "  Note: a generic reboot is pending (possibly from another update or driver), but the patched DLL was written before the last boot and is already active; this flag does not affect the CVE verdict.");
             Add("report.unknownBranches", "  存在无法判定的分支（见上方“无法判定”项），不能确认安全，请人工核对后重新检测。", "  Some branches could not be determined (see the Unknown verdicts above); safety is NOT confirmed. Verify manually and rescan.");
             Add("report.safe", "  未检测到受漏洞影响的分支。", "  No affected branch detected.");
             Add("report.note", "说明：以 System.Web.dll / mscorwks.dll 文件版本为判定依据，注册表 Version 仅作参考。", "Note: the file version of System.Web.dll / mscorwks.dll is the basis for judgment; the registry Version value is informational only.");
             Add("risk.safe", "安全", "Patched");
             Add("risk.vulnerable", "受影响", "Vulnerable");
+            Add("risk.restartRequired", "已装补丁·待重启", "Patched · Restart required");
             Add("risk.unknown", "无法判定", "Unknown");
             Add("risk.notInstalled", "未安装", "Not installed");
 
@@ -370,6 +382,11 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
             Add("fw.fileReadFail", "无法读取 {0} 的文件版本，无法判定。", "Could not read the file version of {0}; verdict unavailable.");
             Add("fw.vulnerable", "文件版本 {0} 低于修复基线 {1}，受 CVE-2026-142748 影响。", "File version {0} is below the fixed baseline {1}; affected by CVE-2026-142748.");
             Add("fw.safe", "文件版本 {0} 达到修复基线 {1}。", "File version {0} meets the fixed baseline {1}.");
+            Add("fw.restartRequired", "文件版本 {0} 已达到修复基线 {1}，但{2}，需重启整机后生效。", "File version {0} meets the fixed baseline {1}, but {2}; restart the entire server for the fix to take effect.");
+            Add("fw.restart.evidence.fileAfterBoot", "补丁文件写入时间晚于本次开机时间", "the patched DLL was written after the last boot");
+            Add("fw.restart.evidence.oldW3wp", "运行中的 w3wp.exe 启动早于补丁写入时间、仍加载旧版 DLL", "a running w3wp.exe started before the patch was written and still holds the old DLL");
+            Add("fw.restart.evidence.both", "补丁文件写入晚于本次开机，且运行中的 w3wp.exe 仍加载旧版 DLL", "the patched DLL was written after the last boot and a running w3wp.exe still holds the old DLL");
+            Add("fw.restart.evidence.genericFlag", "系统存在待重启标志且无法核对补丁写入与开机时间", "a reboot is pending and the patch/boot timestamps could not be compared");
             Add("fw.badVersion", "版本格式异常: ", "Malformed version: ");
 
             // ---------- 补丁矩阵 ----------

@@ -46,6 +46,25 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         string GetAspNetFeatureState();
     }
 
+    /// <summary>运行时重启状态读取抽象（用于识别"补丁已装但未重启整机"）。</summary>
+    public interface IRuntimeRestartInspector
+    {
+        /// <summary>系统是否存在待重启标志（CBS / WindowsUpdate / PendingFileRenameOperations）。</summary>
+        bool IsRebootPending();
+        /// <summary>当前运行中最早启动的 w3wp.exe 启动时间（UTC）；无工作进程或读取失败时为 null。</summary>
+        DateTime? GetOldestW3wpStartTimeUtc();
+        /// <summary>本次系统启动时间（UTC）；读取失败时为 null。用于区分"补丁写入早于开机"与"开机后才写入补丁"。</summary>
+        DateTime? GetBootTimeUtc();
+    }
+
+    /// <summary>不做运行时重启检查的空实现（演示模式 / 未注入时使用）。</summary>
+    public sealed class NullRuntimeRestartInspector : IRuntimeRestartInspector
+    {
+        public bool IsRebootPending() { return false; }
+        public DateTime? GetOldestW3wpStartTimeUtc() { return null; }
+        public DateTime? GetBootTimeUtc() { return null; }
+    }
+
     /// <summary>下载进度信息：已接收字节数与可选的总量（服务器未返回 Content-Length 时为 null）。</summary>
     public sealed class DownloadProgressInfo
     {

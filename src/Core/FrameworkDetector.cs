@@ -20,14 +20,18 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         private readonly INetFxRegistryReader _registry;
         private readonly IFileInspector _files;
         private readonly string _windowsDir;
+        private readonly IRuntimeRestartInspector _runtime;
 
-        public FrameworkDetector(INetFxRegistryReader registry, IFileInspector files, string windowsDir)
+        public FrameworkDetector(INetFxRegistryReader registry, IFileInspector files, string windowsDir,
+                                 IRuntimeRestartInspector runtime = null)
         {
             if (registry == null) throw new ArgumentNullException("registry");
             if (files == null) throw new ArgumentNullException("files");
             _registry = registry;
             _files = files;
             _windowsDir = string.IsNullOrEmpty(windowsDir) ? Environment.GetFolderPath(Environment.SpecialFolder.Windows) : windowsDir;
+            // null 时不做运行时重启检查（向后兼容既有调用与演示模式）
+            _runtime = runtime ?? new NullRuntimeRestartInspector();
         }
 
         /// <summary>
@@ -164,7 +168,7 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
         }
 
         /// <summary>计算单分支风险判定。</summary>
-        private static void Evaluate(FrameworkInfo info, OsProfile profile, bool uncertainProfile)
+        private void Evaluate(FrameworkInfo info, OsProfile profile, bool uncertainProfile)
         {
             string required = PatchCatalog.GetRequiredVersion(profile, info.Branch);
             // 画像不确定时取最严格基线：宁可误报"受影响"也不漏报"安全"。
@@ -200,8 +204,23 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 }
                 else
                 {
-                    info.Risk = RiskLevel.Safe;
-                    info.RiskReason = L.Format("fw.safe", info.FileVersion, required);
+                    string evidence;
+                    bool genericPendingIgnored;
+                    if (IsRestartNeeded(info, out evidence, out genericPendingIgnored))
+                    {
+                        // 磁盘版本已达标，但有明确证据表明本次开机尚未加载新版 DLL。
+                        // 微软明确要求重启整机才生效（重启 IIS / 回收应用池不够），不能报"安全"。
+                        info.RestartPending = true;
+                        info.RestartEvidence = evidence;
+                        info.Risk = RiskLevel.RestartRequired;
+                        info.RiskReason = L.Format("fw.restartRequired", info.FileVersion, required, evidence);
+                    }
+                    else
+                    {
+                        info.GenericRebootPending = genericPendingIgnored;
+                        info.Risk = RiskLevel.Safe;
+                        info.RiskReason = L.Format("fw.safe", info.FileVersion, required);
+                    }
                 }
             }
             catch (ArgumentException ex)
@@ -209,6 +228,51 @@ namespace DotNet.NemesIIS.Hot.Fix.Core
                 info.Risk = RiskLevel.Unknown;
                 info.RiskReason = L.Get("fw.badVersion") + ex.Message;
             }
+        }
+
+        /// <summary>
+        /// 磁盘已达标但运行时尚未生效，需重启整机的精确证据：
+        ///  ① 补丁文件最后写入时间晚于本次开机时间（本次会话启动时磁盘上还是旧 DLL）；
+        ///  ② 运行中的 w3wp.exe 启动早于补丁文件最后写入时间（该进程加载的必然是旧版 DLL）。
+        /// 仅在无法取得"补丁写入时间 + 开机时间"这对关键时间证据时，才退回系统级待重启标志；
+        /// 否则像 PendingFileRenameOperations 这类长期残留的通用标志会把早已随开机生效的补丁误报为"待重启"。
+        /// </summary>
+        private bool IsRestartNeeded(FrameworkInfo info, out string evidence, out bool genericPendingIgnored)
+        {
+            evidence = null;
+            genericPendingIgnored = false;
+            if (_runtime == null) return false;
+
+            DateTime? boot = _runtime.GetBootTimeUtc();
+            DateTime? written = info.FileLastWriteUtc;
+            DateTime? oldestW3wp = _runtime.GetOldestW3wpStartTimeUtc();
+
+            bool patchedAfterBoot = boot.HasValue && written.HasValue && written.Value > boot.Value;
+            bool oldW3wp = oldestW3wp.HasValue && written.HasValue && oldestW3wp.Value < written.Value;
+
+            if (patchedAfterBoot && oldW3wp)
+                evidence = L.Get("fw.restart.evidence.both");
+            else if (patchedAfterBoot)
+                evidence = L.Get("fw.restart.evidence.fileAfterBoot");
+            else if (oldW3wp)
+                evidence = L.Get("fw.restart.evidence.oldW3wp");
+
+            if (evidence != null) return true;
+
+            if (_runtime.IsRebootPending())
+            {
+                if (boot.HasValue && written.HasValue)
+                {
+                    // 时间证据完整：补丁早于本次开机，已随开机生效；通用待重启标志仅作说明，不告警。
+                    genericPendingIgnored = true;
+                }
+                else
+                {
+                    evidence = L.Get("fw.restart.evidence.genericFlag");
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static RegistryViewLite[] BothViews()

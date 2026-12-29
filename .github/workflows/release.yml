@@ -84,6 +84,8 @@ jobs:
           Copy-Item docs/remove-dotnet35-from-iis.zh-CN.md "$stage/docs/remove-dotnet35-from-iis.zh-CN.md"
           Copy-Item docs/web-config-mitigation.md "$stage/docs/web-config-mitigation.md"
           Copy-Item docs/web-config-mitigation.zh-CN.md "$stage/docs/web-config-mitigation.zh-CN.md"
+          Copy-Item docs/legacy-os-options.md "$stage/docs/legacy-os-options.md"
+          Copy-Item docs/legacy-os-options.zh-CN.md "$stage/docs/legacy-os-options.zh-CN.md"
           $zip = "DotNet.NemesIIS.Hot.Fix-$v.zip"
           Compress-Archive -Path "$stage/*" -DestinationPath $zip -Force
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
